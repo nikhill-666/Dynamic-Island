@@ -20,6 +20,7 @@ Everything lives under `~/.config/omarchy/`:
 | `plugins/nik.timer/`, `nik.calendar/`, `nik.cpu/`, `nik.power/`, `nik.network/` | Bar/chip widgets used by the pill |
 | `plugins/nik.updates/` | Available updates quickview panel (`SUPER + U`) and left-rail badge script |
 | `plugins/nik.theme-picker/` | Swatch-deck wallpaper selector (`SUPER + P`) reading `~/Wallpapers` |
+| `plugins/nik.island-switch/` | MU/TH/UR chip on the stock bar to switch back to Dynamic Island |
 | `plugins/nik.agent/` | Animated OpenCode agent pill indicator (`indicators: ["nik.agent"]`) |
 | `plugins/io.github.gedankenn.omaweather/`, `remco.wireguard/` | Weather and WireGuard status chips |
 | `dynamic-island.json` | Island options (hot-reloads on save), including `rightUpper` / `rightLower` / `gitRepo` |
@@ -45,7 +46,7 @@ No OpenCode Go plan, API key or subscription is used. Free models come from Open
 
 ## Common tasks
 
-- **Toggle between pill and stock Omarchy bar:** `SUPER + ALT + I` or `~/.config/omarchy/plugins/nik.dynamic-island/bar-toggle.sh toggle`.
+- **Toggle between pill and stock Omarchy bar:** `SUPER + ALT + I` or `~/.config/omarchy/plugins/nik.dynamic-island/bar-toggle.sh toggle`. While on the stock bar, click the **MU/TH/UR** chip on the left to return; `bar-toggle.sh island` does the same from a terminal.
 - **Change pill/dock options:** Settings cog → pill, widgets, dock and screen text-size/scale toggles; or edit `~/.config/omarchy/dynamic-island.json`.
 - **Available updates panel:** `SUPER + U` or `omarchy-shell shell toggle nik.updates`. Uses `checkupdates` (pacman-contrib) and optionally `yay -Qua`; state/logs live in `~/.local/state/nik.updates/`.
 - **Flashing VPN warning:** Settings → **FLASHING VPN WARNING** (`vpnWarning` in `dynamic-island.json`); off hides the pulsing red VPN glyph in the collapsed pill only.

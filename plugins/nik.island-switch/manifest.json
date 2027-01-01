@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.island-switch",
+  "name": "Dynamic Island Switch",
+  "version": "1.0.0",
+  "author": "nik",
+  "license": "MIT",
+  "description": "A MU/TH/UR bar chip for the stock Omarchy bar that switches back to the Dynamic Island pill.",
+  "keywords": [
+    "dynamic-island",
+    "bar",
+    "switch",
+    "pill"
+  ],
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Dynamic Island Switch",
+    "description": "Switches from the stock Omarchy bar back to the Dynamic Island pill",
+    "category": "Compositor",
+    "aliases": [
+      "island",
+      "muthur",
+      "pill",
+      "bar"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

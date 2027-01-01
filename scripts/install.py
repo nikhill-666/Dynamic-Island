@@ -152,6 +152,21 @@ def patch_shell():
         center_end.insert(0, {"id": "io.github.gedankenn.omaweather"})
         changed = True
 
+    # Keep a MU/TH/UR switch chip on the stock Omarchy bar so the Dynamic
+    # Island pill is always one click away after toggling to the stock bar.
+    left = section("left")
+    if "nik.island-switch" not in ids(left):
+        anchor = -1
+        for i, entry in enumerate(left):
+            if (entry.get("id") if isinstance(entry, dict) else entry) == "omarchy.workspaces":
+                anchor = i
+                break
+        if anchor >= 0:
+            left.insert(anchor + 1, {"id": "nik.island-switch"})
+        else:
+            left.append({"id": "nik.island-switch"})
+        changed = True
+
     if changed:
         save_json(path, cfg)
     return changed

@@ -50,6 +50,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 | `nik.updates` | Available updates quickview panel (`SUPER + U`) + updates badge count |
 | `nik.agent` | Animated OpenCode agent state shown beside the clock in the pill |
 | `nik.theme-picker` | Wallpaper swatch-deck selector (`SUPER + P`); GPL-3.0-or-later fork of omak4rd |
+| `nik.island-switch` | MU/TH/UR chip on the stock Omarchy bar that switches back to Dynamic Island |
 | `remco.wireguard` | WireGuard status widget (MIT, by Remco) |
 
 ## Intentionally left out
@@ -179,7 +180,7 @@ The bundled `nik.updates` panel lists Arch repository updates (`checkupdates`) a
 
 Click the `MU/TH/UR INTERFACE 801` glitch title in the expanded pill to open the boot/teletext/fastfetch about sequence. The AVP/MU/TH/UR WAVs live in `plugins/nik.dynamic-island/sounds/` and play through `pw-play`; sound is enabled by default in `AboutPanel.qml` (`soundEnabled: true`). Replace the WAVs with your own if you prefer, or set `soundEnabled: false` to mute.
 
-Switch bars at any time with `SUPER + ALT + I`, or:
+While the stock bar is active, click the **MU/TH/UR** chip on its left side to return to Dynamic Island. Switch bars at any time with `SUPER + ALT + I`, or:
 ```bash
 ~/.config/omarchy/plugins/nik.dynamic-island/bar-toggle.sh toggle
 ```
