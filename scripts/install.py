@@ -46,6 +46,18 @@ def backup(path):
     shutil.copy2(path, f"{path}.bak-dynamic-island-{ts}")
 
 
+def snapshot_original(path, name):
+    """Keep a one-time copy before the first install modifies a user file."""
+    if not os.path.isfile(path):
+        return
+    snap_dir = os.path.join(HOME, ".local", "state", "omarchy", "dynamic-island")
+    snap = os.path.join(snap_dir, name)
+    if os.path.exists(snap):
+        return
+    os.makedirs(snap_dir, exist_ok=True)
+    shutil.copy2(path, snap)
+
+
 def load_json(path, default):
     if not os.path.exists(path):
         return default
@@ -86,6 +98,7 @@ def patch_shell():
     cfg = load_json(path, {"version": 1, "bar": {}, "plugins": []})
     changed = False
 
+    snapshot_original(path, "original-shell.json")
     backup(path)
     cfg.setdefault("bar", {})
 
@@ -402,6 +415,16 @@ def ensure_aether():
     return "missing"
 
 
+def install_uninstaller():
+    src = os.path.join(REPO, "scripts", "uninstall.py")
+    dst = os.path.join(PLUGINS_DST, "nik.dynamic-island", "uninstall.py")
+    if not os.path.isfile(src):
+        return False
+    shutil.copy2(src, dst)
+    os.chmod(dst, 0o755)
+    return True
+
+
 def restart_shell():
     import subprocess
     for name in ("omarchy-restart-shell", "omarchy-refresh-shell"):
@@ -441,6 +464,7 @@ def install_keybind():
         )
     if not additions:
         return []
+    snapshot_original(path, "original-bindings.lua")
     backup(path)
     with open(path, "a", encoding="utf-8") as f:
         f.write("".join(additions))
@@ -489,6 +513,7 @@ def main():
         print("Installed Aether for wallpaper theming")
     elif aether_state == "missing":
         print("Aether could not be installed; run: omarchy pkg add aether")
+    install_uninstaller()
     if not args.no_restart:
         restart_shell()
     print("Done.")

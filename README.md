@@ -136,6 +136,8 @@ The deploy script:
 6. Installs the `agent-sounds` OpenCode plugin to `~/.config/opencode/plugins/agent-sounds/`, its TTS clips to `~/.config/opencode/sounds/`, registers it in `opencode.json`, and sets `attention.notifications/sound` off in `cli.json`
 7. Restarts the Omarchy shell
 
+The installed plugin tree also includes `nik.dynamic-island/uninstall.py` for the Settings → UNINSTALL COMPLETELY action.
+
 ## OpenCode (free Big Pickle) setup
 
 OpenCode v2 includes free models — `opencode/big-pickle` by default — with **no subscription, API key or Go plan**. On the first pill expansion after install, the pill checks your OpenCode setup once: if OpenCode is missing, out of date, or configured with a model that might need a paid plan, it sends a desktop notification and opens the `OPENCODE · BIG PICKLE` panel with the exact commands to fix it. Dismiss the alert with **DISMISS**, or re-run the check anytime from Settings (**RE-CHECK OPENCODE SETUP**).
@@ -184,6 +186,15 @@ While the stock bar is active, click the **MU/TH/UR** chip on its left side to r
 ```bash
 ~/.config/omarchy/plugins/nik.dynamic-island/bar-toggle.sh toggle
 ```
+
+## Uninstall
+
+Open the pill **Settings → SHELL** tab and click **UNINSTALL COMPLETELY** (click again to confirm), or run:
+```bash
+./scripts/uninstall.sh          # asks for confirmation
+./scripts/uninstall.sh --yes    # non-interactive
+```
+The uninstaller removes all bundled Omarchy plugins, restores the stock Omarchy bar layout (including the stock clock/network/power widgets and OSD/notifications), strips the Dynamic Island keybindings, removes `dynamic-island.json` and state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (any custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
 
 ## WireGuard remote assistance
 Create a NetworkManager WireGuard profile on the new machine (e.g. `nmcli connection import type wireguard file /path/to/tunnel.conf`) or a `wg-quick` profile in `/etc/wireguard/`. The pill's network/VPN indicator and `remco.wireguard` read NetworkManager state, so no provider-specific client is needed.

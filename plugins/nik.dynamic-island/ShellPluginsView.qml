@@ -23,6 +23,8 @@ Item {
     + "/.config/omarchy/plugins/nik.dynamic-island/shell-footprint.py"
   readonly property string toggleScript: Quickshell.env("HOME")
     + "/.config/omarchy/plugins/nik.dynamic-island/bar-toggle.sh"
+  readonly property string uninstallScript: Quickshell.env("HOME")
+    + "/.config/omarchy/plugins/nik.dynamic-island/uninstall.py"
 
   property var plugins: []
   property bool pluginsLoading: false
@@ -34,6 +36,7 @@ Item {
   property bool footprintQueued: false
   property string footprintUpdated: ""
   property bool switchingToStock: false
+  property bool uninstallArmed: false
 
   readonly property int enabledCount: {
     var n = 0
@@ -55,8 +58,8 @@ Item {
   readonly property int listHeight: 296
 
   implicitWidth: 688
-  implicitHeight: summaryCard.height + 8 + shellModeCard.height + 10
-    + listHeader.height + 6 + listHeight
+  implicitHeight: summaryCard.height + 8 + shellModeCard.height + 8
+    + uninstallCard.height + 10 + listHeader.height + 6 + listHeight
 
   Component.onCompleted: if (root.active) root.refreshAll()
 
@@ -88,6 +91,25 @@ Item {
     interval: 1800
     repeat: false
     onTriggered: root.switchingToStock = false
+  }
+
+  function requestUninstall() {
+    if (!root.uninstallArmed) {
+      root.uninstallArmed = true
+      uninstallResetTimer.restart()
+      return
+    }
+    root.uninstallArmed = false
+    uninstallResetTimer.stop()
+    // Detached: the uninstaller removes this plugin tree and restarts the shell.
+    Quickshell.execDetached(["/usr/bin/python3", root.uninstallScript, "--yes"])
+  }
+
+  Timer {
+    id: uninstallResetTimer
+    interval: 6000
+    repeat: false
+    onTriggered: root.uninstallArmed = false
   }
 
   function refreshPlugins() {
@@ -588,9 +610,90 @@ Item {
     }
   }
 
+  Rectangle {
+    id: uninstallCard
+    y: shellModeCard.y + shellModeCard.height + 8
+    width: parent.width
+    height: 68
+    radius: 12
+    color: Util.alpha(Commons.Color.urgent, 0.06)
+    border.width: 1
+    border.color: Util.alpha(Commons.Color.urgent, 0.22)
+
+    Row {
+      x: 12
+      y: 10
+      width: parent.width - 24
+      height: parent.height - 20
+      spacing: 12
+
+      Column {
+        width: parent.width - uninstallButton.width - parent.spacing
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 3
+
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          text: "UNINSTALL DYNAMIC ISLAND"
+          color: Commons.Color.urgent
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+          font.bold: true
+          elide: Text.ElideRight
+        }
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          text: "Removes all bundled plugins, config, keybindings and the OpenCode skill/sounds, and restores Omarchy's stock bar. Custom files in ~/Wallpapers are kept."
+          color: root.muted
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.WordWrap
+          maximumLineCount: 2
+        }
+      }
+
+      Rectangle {
+        id: uninstallButton
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        height: 36
+        radius: 9
+        color: root.uninstallArmed
+          ? Util.alpha(Commons.Color.urgent, 0.28)
+          : (uninstallArea.containsMouse
+            ? Util.alpha(Commons.Color.urgent, 0.22)
+            : Util.alpha(Commons.Color.urgent, 0.10))
+        border.width: 1
+        border.color: Util.alpha(Commons.Color.urgent, root.uninstallArmed ? 0.75 : 0.45)
+        Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+        Text {
+          anchors.centerIn: parent
+          textFormat: Text.PlainText
+          text: root.uninstallArmed ? "CLICK AGAIN TO CONFIRM" : "UNINSTALL COMPLETELY"
+          color: Commons.Color.urgent
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          font.bold: true
+          font.letterSpacing: 0.5
+        }
+
+        MouseArea {
+          id: uninstallArea
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.requestUninstall()
+        }
+      }
+    }
+  }
+
   Item {
     id: listHeader
-    y: shellModeCard.y + shellModeCard.height + 10
+    y: uninstallCard.y + uninstallCard.height + 10
     width: parent.width
     height: 16
 

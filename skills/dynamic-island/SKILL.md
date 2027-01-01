@@ -57,6 +57,7 @@ No OpenCode Go plan, API key or subscription is used. Free models come from Open
 - **WireGuard remote assistance:** import a NetworkManager profile with `nmcli connection import type wireguard file /path/to/tunnel.conf` (or `/etc/wireguard/wg-quick`); no VPN-provider account or client is needed.
 - **Re-deploy from the repo:** `./scripts/deploy.sh --local` or `./scripts/deploy.sh user@host`. Existing `dynamic-island.json` is preserved unless `--force-config` is passed; modified files are backed up first.
 - **Install the skill on a new machine:** `scripts/install.py` copies `skills/dynamic-island/SKILL.md` to `~/.config/opencode/skills/dynamic-island/SKILL.md`.
+- **Uninstall completely:** Settings → SHELL → **UNINSTALL COMPLETELY** (two-step confirm) or `./scripts/uninstall.sh --yes`. Removes bundled plugins, restores stock Omarchy bar/keybindings, removes config, OpenCode skill/sounds/plugin wiring and starter wallpapers (custom `~/Wallpapers` files kept).
 
 ## Troubleshooting
 
