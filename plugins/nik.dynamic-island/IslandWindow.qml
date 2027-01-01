@@ -574,7 +574,8 @@ PanelWindow {
   Process {
     id: sshProc
     running: false
-    command: [win.sshScript]
+    // Optional companion plugin: skip quietly when nik.ssh is not installed.
+    command: ["sh", "-c", "f=\"$1\"; [ -f \"$f\" ] && exec \"$f\" || true", "sh", win.sshScript]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: win.updateSshSessions(text)

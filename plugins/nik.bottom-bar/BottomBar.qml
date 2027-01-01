@@ -1492,7 +1492,9 @@ Item {
   Process {
     id: sshMonitorProc
     running: false
-    command: ["bash", root.home + "/.config/omarchy/plugins/nik.ssh/bin/ssh-sessions.sh"]
+    // Optional companion plugin: skip quietly when nik.ssh is not installed.
+    command: ["sh", "-c", "f=\"$1\"; [ -f \"$f\" ] && exec bash \"$f\" || true",
+      "sh", root.home + "/.config/omarchy/plugins/nik.ssh/bin/ssh-sessions.sh"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.parseSshAlert(text)
