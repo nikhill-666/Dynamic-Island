@@ -26,6 +26,7 @@ OVERLAY_PLUGINS = [
     "nik.updates",
     "nik.theme-picker",
     "nik.lock-designs",
+    "nik.muthur",
 ]
 
 CHIP_IDS = [
@@ -585,6 +586,11 @@ def install_keybind():
             "\n-- Wallpaper picker\n"
             'o.bind("SUPER + P", "Wallpaper picker", "omarchy-shell shell toggle nik.theme-picker \'{}\'")\n'
         )
+    if "MU/TH/UR launcher" not in text and "SUPER + ALT + M" not in text:
+        additions.append(
+            "\n-- MU/TH/UR launcher (app launcher)\n"
+            'o.bind("SUPER + ALT + M", "MU/TH/UR launcher", { panel = "nik.muthur" })\n'
+        )
     if not additions:
         return []
     snapshot_original(path, "original-bindings.lua")
@@ -598,6 +604,8 @@ def install_keybind():
         labels.append("SUPER + U updates panel")
     if any("nik.theme-picker" in block for block in additions):
         labels.append("SUPER + P wallpaper picker")
+    if any("nik.muthur" in block for block in additions):
+        labels.append("SUPER + ALT + M MU/TH/UR launcher")
     return labels
 
 

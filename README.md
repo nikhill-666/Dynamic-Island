@@ -18,6 +18,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 - Notifications
 - **Available updates quickview** (`nik.updates`, `SUPER + U`): read-only Arch repo + AUR update list, with optional Update all through `omarchy-update`
 - **Wallpaper picker** (`nik.theme-picker`, `SUPER + P`): swatch-deck selector reading `~/Wallpapers` (deploy seeds missing starter wallpapers)
+- **MU/TH/UR app launcher** (`nik.muthur`, `SUPER + ALT + M`): circular wireframe launcher for Omarchy apps, bundled quick views and auto-discovered local apps
 - **Dust Motes lock screen** (`nik.lock-designs`): full-motion lock screen over blurred wallpaper, active by default with password/PAM support (fingerprint optional)
 - Settings panel (pill + dock options, font, screen scale, flashing VPN warning toggle)
 - **OpenCode / Big Pickle stats panel** (`OC` button): today + 7-day token/step/activity/model stats from `opencode stats --json`, free model quick-switch, launch button, and a setup check with fix commands
@@ -51,6 +52,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 | `nik.updates` | Available updates quickview panel (`SUPER + U`) + updates badge count |
 | `nik.agent` | Animated OpenCode agent state shown beside the clock in the pill |
 | `nik.theme-picker` | Wallpaper swatch-deck selector (`SUPER + P`); GPL-3.0-or-later fork of omak4rd |
+| `nik.muthur` | MU/TH/UR circular app + quick-view launcher (`SUPER + ALT + M`) |
 | `nik.lock-designs` | Lock screen service + design picker (MIT, by Jean Alvarado); Dust Motes selected by default |
 | `nik.island-switch` | MU/TH/UR chip on the stock Omarchy bar that switches back to Dynamic Island |
 | `remco.wireguard` | WireGuard status widget (MIT, by Remco) |
@@ -135,7 +137,7 @@ The deploy script:
 1. Copies all plugins into `~/.config/omarchy/plugins/`
 2. Writes `~/.config/omarchy/dynamic-island.json` if absent
 3. Patches `~/.config/omarchy/shell.json` to select `nik.dynamic-island` as `bar.id`, enable the companion plugins, and wire the bar widgets into `bar.layout`
-4. Adds `SUPER + ALT + I` (pill/stock bar toggle), `SUPER + U` (available updates panel) and `SUPER + P` (wallpaper picker) to `~/.config/hypr/bindings.lua` (if present)
+4. Adds `SUPER + ALT + I` (pill/stock bar toggle), `SUPER + U` (available updates panel), `SUPER + P` (wallpaper picker) and `SUPER + ALT + M` (MU/TH/UR launcher) to `~/.config/hypr/bindings.lua` (if present)
 5. Installs the `dynamic-island` skill into `~/.config/opencode/skills/dynamic-island/`
 6. Installs the `agent-sounds` OpenCode plugin to `~/.config/opencode/plugins/agent-sounds/`, its TTS clips to `~/.config/opencode/sounds/`, registers it in `opencode.json`, and sets `attention.notifications/sound` off in `cli.json`
 7. Restarts the Omarchy shell
@@ -162,6 +164,15 @@ The `OC` button in the expanded pill opens local stats (today + 7-day tokens, pr
 `SUPER + P` toggles the bundled `nik.theme-picker` swatch-deck picker pointed at `~/Wallpapers` (change it in the picker's gear settings). Deploy seeds any missing starter wallpapers from `~/Pictures/Assets/` into `~/Wallpapers`: `2974417.png`, `wallhaven-9dw2wk.jpg`, `wallhaven-kx8967.jpg`, `wallhaven-po89l9.jpg`, `wallhaven-vp2w7m.png`, `wallhaven-x62ovv.jpg`, `wallhaven-x6pd8z.jpg`, `wallhaven-xekydd.jpg`, `wallhaven-yq5dmg.jpg`, `wallhaven-yq9o8l.jpg`, `wallhaven-zy5d8o.jpg`.
 
 Choosing a card sets the wallpaper and recolours the desktop from its palette through **Aether**, Omarchy's native wallpaper-to-theme app. The deploy script installs Aether (`omarchy pkg add aether`) if it is missing. It also includes Local, Favourites and Wallhaven sources.
+
+## MU/TH/UR app launcher (`SUPER + ALT + M`)
+
+`SUPER + ALT + M` toggles the bundled `nik.muthur` launcher, a circular MU/TH/UR wireframe wheel with two animated channels: **Applications** and **Quick View**. Curated entries include the base Omarchy apps (Terminal, Browser, Files, Editor) and the bundled quick-view panels (Timer, Theme Picker, Available Updates, Bar Colour); local apps published under `~/.local/share/applications` with an `Exec` under `~/.local/bin`, `~/Work`, `~/.config/quickshell` or `~/.config/omarchy/plugins` (or `X-Muthur-App=true`) are auto-discovered every few seconds. Type to search, Tab switches channels, Enter/click launches, Esc closes. Settings live in `~/.config/omarchy/nik.muthur.json`; also available from a terminal:
+
+```bash
+omarchy-shell shell toggle nik.muthur '{}'
+omarchy-shell nik.muthur snapshot
+```
 
 ## Lock screen (Dust Motes)
 
@@ -210,7 +221,7 @@ Open the pill **Settings → SHELL** tab and click **UNINSTALL COMPLETELY** (cli
 ./scripts/uninstall.sh          # asks for confirmation
 ./scripts/uninstall.sh --yes    # non-interactive
 ```
-The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs` and `nik.theme-picker`), restores the stock Omarchy bar layout (including the stock clock/network/power widgets and OSD/notifications), re-enables the stock `omarchy.lock`, restores the original idle timers and stock screensaver toggle, strips the Dynamic Island keybindings, removes `dynamic-island.json`, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (any custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
+The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs`, `nik.theme-picker` and `nik.muthur`), restores the stock Omarchy bar layout (including the stock clock/network/power widgets and OSD/notifications), re-enables the stock `omarchy.lock`, restores the original idle timers and stock screensaver toggle, strips the Dynamic Island keybindings, removes `dynamic-island.json`, `nik.muthur.json`, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (any custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
 
 ## WireGuard remote assistance
 Create a NetworkManager WireGuard profile on the new machine (e.g. `nmcli connection import type wireguard file /path/to/tunnel.conf`) or a `wg-quick` profile in `/etc/wireguard/`. The pill's network/VPN indicator and `remco.wireguard` read NetworkManager state, so no provider-specific client is needed.

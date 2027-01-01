@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.muthur",
+  "name": "MU/TH/UR Launcher",
+  "version": "0.4.20",
+  "author": "nik",
+  "license": "MIT",
+  "description": "A circular MU/TH/UR wireframe app and quick-view launcher over a theme-tinted glass veil. Summoned with SUPER+ALT+M. Shows one channel at a time (Applications or Quick View) with an animated channel swap, searches every entry, and carries persistent RGB ghosting with periodic glitch bursts. Curated Quick View entries cover the bundled Dynamic Island panels; locally published apps under ~/.local/share/applications are auto-discovered.",
+  "keywords": [
+    "launcher",
+    "apps",
+    "muthur",
+    "dynamic-island"
+  ],
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "MuthurPanel.qml"
+  }
+}

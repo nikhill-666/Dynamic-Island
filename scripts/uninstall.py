@@ -39,6 +39,7 @@ PLUGIN_IDS = [
     "nik.updates",
     "nik.theme-picker",
     "nik.lock-designs",
+    "nik.muthur",
     "nik.agent",
     "nik.island-switch",
     "io.github.gedankenn.omaweather",
@@ -47,6 +48,7 @@ PLUGIN_IDS = [
 OVERLAY_PLUGINS = {
     "nik.osd", "nik.notifications", "nik.bottom-bar", "nik.bar-colors",
     "nik.timer", "nik.updates", "nik.theme-picker", "nik.lock-designs",
+    "nik.muthur",
 }
 DISABLED_BY_INSTALL = {
     "omarchy.osd", "omarchy.notifications", "omarchy.lock",
@@ -237,11 +239,13 @@ def cleanup_bindings():
         "bar-toggle.sh toggle",
         "omarchy-shell shell toggle nik.updates",
         "shell toggle nik.theme-picker",
+        'panel = "nik.muthur"',
     )
     headers = {
         "-- Dynamic Island / Omarchy bar toggle",
         "-- Available updates quickview panel",
         "-- Wallpaper picker",
+        "-- MU/TH/UR launcher (app launcher)",
     }
     kept = []
     removed = False
@@ -362,6 +366,7 @@ def cleanup_state():
     if os.path.isfile(marker):
         remove_path(os.path.join(HOME, ".local", "state", "omarchy", "toggles", "screensaver-off"))
     remove_path(os.path.join(OMARCHY, "dynamic-island.json"))
+    remove_path(os.path.join(OMARCHY, "nik.muthur.json"))
     remove_path(STATE)
     remove_path(os.path.join(OMARCHY, "lock-designs"))
     remove_path(os.path.join(HOME, ".local", "state", "nik.updates"))
