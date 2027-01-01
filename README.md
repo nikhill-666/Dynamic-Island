@@ -17,6 +17,8 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 - Audio
 - Notifications
 - Settings panel (pill + dock options, font, screen scale)
+- **OpenCode / Big Pickle stats panel** (`OC` button): today + 7-day token/step/activity/model stats from `opencode stats --json`, free model quick-switch, launch button, and a setup check with fix commands
+- First-install OpenCode check on first pill expansion (desktop notification + dismissible in-pill alert; re-checkable from Settings)
 
 ### Bottom dock + sidebars (`nik.bottom-bar`)
 - Workspace strip, temperature, battery/RAM, clock
@@ -72,6 +74,11 @@ sudo pacman -S --needed \
   ffmpeg
 ```
 
+For the **OpenCode / Big Pickle** panel, install [OpenCode v2](https://opencode.ai) (free models, no account or subscription):
+```bash
+curl -fsSL https://opencode.ai/v2/install | bash
+```
+
 | Dependency | Used by |
 | --- | --- |
 | `wireguard-tools` (`wg`, `wg-quick`), NetworkManager (`nmcli`) | WireGuard remote-assistance tunnel; VPN toggle in the pill/left rail; `remco.wireguard` |
@@ -84,6 +91,8 @@ sudo pacman -S --needed \
 | `pw-play` (PipeWire) | Optional UI sounds |
 | `python3`, `jq`, `curl` | Weather/calendar helpers and `bar-toggle.sh` |
 | `rsync`, `openssh` | Deploying over SSH |
+| `opencode` (v2) | Free Big Pickle model, local stats panel and setup check |
+| `notify-send` (`libnotify`) | First-install OpenCode setup alert |
 | Nerd Font | Icons in the pill and dock (e.g. `JetBrains Mono Nerd Font`) |
 
 The MU/TH/UR display uses your configured Omarchy font (`Style.font.family`); no special font is required. Set your preferred font in the island Settings panel.
@@ -107,7 +116,19 @@ The deploy script:
 2. Writes `~/.config/omarchy/dynamic-island.json` if absent
 3. Patches `~/.config/omarchy/shell.json` to select `nik.dynamic-island` as `bar.id`, enable the companion plugins, and wire the bar widgets into `bar.layout`
 4. Adds `SUPER + ALT + I` to `~/.config/hypr/bindings.lua` (if present) to toggle between the pill and stock bar
-5. Restarts the Omarchy shell
+5. Installs the `dynamic-island` skill into `~/.config/opencode/skills/dynamic-island/`
+6. Restarts the Omarchy shell
+
+## OpenCode (free Big Pickle) setup
+
+OpenCode v2 includes free models — `opencode/big-pickle` by default — with **no subscription, API key or Go plan**. On the first pill expansion after install, the pill checks your OpenCode setup once: if OpenCode is missing, out of date, or configured with a model that might need a paid plan, it sends a desktop notification and opens the `OPENCODE · BIG PICKLE` panel with the exact commands to fix it. Dismiss the alert with **DISMISS**, or re-run the check anytime from Settings (**RE-CHECK OPENCODE SETUP**).
+
+To set the free default manually:
+```bash
+python3 ~/.config/omarchy/plugins/nik.dynamic-island/opencode-ctl.py fix
+```
+
+The `OC` button in the expanded pill opens local stats (today + 7-day tokens, prompts, steps, active days, model breakdown), free-model quick switching and a launch button. See `skills/dynamic-island/SKILL.md` for the full reference.
 
 Switch bars at any time with `SUPER + ALT + I`, or:
 ```bash

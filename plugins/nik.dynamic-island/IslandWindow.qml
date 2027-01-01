@@ -334,6 +334,10 @@ PanelWindow {
   property real _lastTargetHeight: -1
   property string panelKey: ""
   property bool mediaPinned: false
+  property var opencodeStatus: ({})
+  property bool opencodeFirstRunStarted: false
+  property bool opencodeAlertVisible: false
+  property bool opencodeHovered: false
   readonly property bool mediaPanelActive: win.mode === "panel" && win.panelKey === "media"
   onMediaPanelActiveChanged: if (!win.mediaPanelActive) win.mediaPinned = false
   property bool osdActive: false
@@ -490,6 +494,7 @@ PanelWindow {
     if (panelKey === "worldtime") return "WORLD TIME"
     if (panelKey === "reminders") return "REMINDERS"
     if (panelKey === "timer") return "TIMER"
+    if (panelKey === "opencode") return "OPENCODE · BIG PICKLE"
     return panelKey.toUpperCase()
   }
 
@@ -742,6 +747,19 @@ PanelWindow {
       sidebarTogglesOn: win.showSidebarToggles
       glitchEffectsOn: win.showGlitchEffects
       saveOption: win.saveOption
+      onCheckOpenCodeRequested: win.runOpenCodeCheck(false)
+    }
+  }
+  Component {
+    id: openCodeComponent
+    OpenCodeStatsView {
+      active: win.mode === "panel" && win.panelKey === "opencode"
+      fontFamily: win.islandFontFamily
+      showDividers: win.showDividers
+      statusInfo: win.opencodeStatus
+      alertVisible: win.opencodeAlertVisible
+      onAlertDismissed: win.opencodeAlertVisible = false
+      onStatusUpdated: function(data) { win.opencodeStatus = data }
     }
   }
   Component {
@@ -778,6 +796,7 @@ PanelWindow {
     if (panelKey === "settings") return settingsComponent
     if (panelKey === "reminders") return remindersComponent
     if (panelKey === "timer") return timerComponent
+    if (panelKey === "opencode") return openCodeComponent
     return null
   }
 
@@ -830,7 +849,7 @@ PanelWindow {
       + dateLabel.implicitWidth + 14
   )
   readonly property real secondRowWidth: Math.round(
-    14 + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + cogWidth + 14
+    14 + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + cogWidth + 14
   )
   readonly property real chipsWidth: Math.round(Math.max(firstRowWidth, secondRowWidth))
   readonly property real panelWidth: Math.round((panelLoader.item ? panelLoader.item.implicitWidth : 340) + 32)
@@ -1114,6 +1133,7 @@ PanelWindow {
     timerHovered = false
     remindersHovered = false
     notificationsHovered = false
+    opencodeHovered = false
     notifyHistoryHovered = false
     sshHovered = false
     batteryHovered = false
@@ -1137,6 +1157,7 @@ PanelWindow {
       timerHovered = false
       remindersHovered = false
       notificationsHovered = false
+      opencodeHovered = false
       notifyHistoryHovered = isOverNotifyHistory(x, y)
       sshHovered = false
       batteryHovered = false
@@ -1161,25 +1182,27 @@ PanelWindow {
     var overTimer = !overCog && isOverTimerButton(x, y)
     var overReminders = !overCog && !overTimer && isOverRemindersButton(x, y)
     var overNotifications = !overCog && !overTimer && !overReminders && isOverNotificationsButton(x, y)
-    var overSsh = !overCog && !overTimer && !overReminders && !overNotifications && isOverSsh(x, y)
-    var overBattery = !overCog && !overTimer && !overReminders && !overNotifications && !overSsh && isOverBattery(x, y)
-    var overIndicatorKey = (!overCog && !overTimer && !overReminders && !overNotifications && !overSsh && !overBattery)
+    var overOpenCode = !overCog && !overTimer && !overReminders && !overNotifications && isOverOpenCodeButton(x, y)
+    var overSsh = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && isOverSsh(x, y)
+    var overBattery = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && isOverBattery(x, y)
+    var overIndicatorKey = (!overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery)
       ? indicatorAt(x, y) : ""
     var overIndicator = overIndicatorKey !== ""
-    var id = overCog || overTimer || overReminders || overNotifications || overSsh || overBattery || overIndicator
+    var id = overCog || overTimer || overReminders || overNotifications || overOpenCode || overSsh || overBattery || overIndicator
       ? "" : chipAt(x, y)
     hoverChipId = id
     cogHovered = overCog
     timerHovered = overTimer
     remindersHovered = overReminders
     notificationsHovered = overNotifications
+    opencodeHovered = overOpenCode
     sshHovered = overSsh
     batteryHovered = overBattery
     indicatorHoverKey = overIndicatorKey
-    var overTitle = !overCog && !overTimer && !overReminders && !overNotifications && !overSsh && !overBattery
+    var overTitle = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery
       && !overIndicator && id === "" && isOverTeletext(x, y)
     titleHovered = overTitle
-    var clearOfChips = !overCog && !overTimer && !overReminders && !overNotifications && !overSsh && !overBattery
+    var clearOfChips = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery
       && !overIndicator && !overTitle && id === ""
     clockHovered = clearOfChips && isOverTime(x, y)
     dateHovered = clearOfChips && isOverDate(x, y)
@@ -1373,7 +1396,54 @@ PanelWindow {
     else if (typeof widget.toggleOpen === "function") widget.toggleOpen()
   }
 
+  // ---- OpenCode / Big Pickle first-run check ----------------------------
+  // Runs once on the first pill expansion. If OpenCode is missing or its
+  // default model needs a subscription, alert via notify-send and open the
+  // OpenCode stats panel with the exact fix commands.
+  function runOpenCodeCheck(firstRun) {
+    var args = firstRun ? ["--first-run"] : ["check"]
+    opencodeCheckProc.command = ["python3",
+      win.home + "/.config/omarchy/plugins/nik.dynamic-island/opencode-ctl.py"] + args
+    opencodeCheckProc.running = false
+    opencodeCheckProc.running = true
+  }
+  function maybeRunOpenCodeFirstRun() {
+    if (win.opencodeFirstRunStarted) return
+    win.opencodeFirstRunStarted = true
+    if (islandConfig && islandConfig.opencodeFirstRunCheck === false) return
+    win.runOpenCodeCheck(true)
+  }
+
+  Process {
+    id: opencodeCheckProc
+    running: false
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var data = null
+        try { data = JSON.parse(String(text || "")) } catch (e) { data = null }
+        if (!data || typeof data !== "object") return
+        win.opencodeStatus = data
+        if (data.firstRun && data.skipped) return
+        var list = Array.isArray(data.issues) ? data.issues : []
+        if (list.length > 0) {
+          win.opencodeAlertVisible = true
+          if (data.firstRun) {
+            var summary = []
+            for (var i = 0; i < Math.min(2, list.length); i++) summary.push(list[i].title)
+            Quickshell.execDetached(["notify-send", "-a", "Dynamic Island", "-u", "normal",
+              "OpenCode setup needed", summary.join(" · ") + " — open the pill to fix"])
+            Qt.callLater(function() { win.openInline("opencode") })
+          }
+        } else {
+          win.opencodeAlertVisible = false
+        }
+      }
+    }
+  }
+
   function openInline(key) {
+    maybeRunOpenCodeFirstRun()
     closeExternalPanels()
     clearHover()
     keyboardFocusRequested = false
@@ -1534,6 +1604,14 @@ PanelWindow {
     var p = remindersButton.mapToItem(surface, 0, 0)
     if (y < p.y - 3 || y > p.y + remindersButton.height + 3) return false
     return x >= p.x - 3 && x <= p.x + remindersButton.width + 3
+  }
+
+  function isOverOpenCodeButton(x, y) {
+    if (mode !== "chips" && mode !== "panel") return false
+    if (y < 0 || y > surface.height) return false
+    var p = opencodeButton.mapToItem(surface, 0, 0)
+    if (y < p.y - 3 || y > p.y + opencodeButton.height + 3) return false
+    return x >= p.x - 3 && x <= p.x + opencodeButton.width + 3
   }
 
   function isOverRemindersBase(x, y) {
@@ -1767,6 +1845,7 @@ PanelWindow {
       if (mode === "base" && chipIds.length > 0) {
         mode = "chips"
         expandedAt = Date.now()
+        win.maybeRunOpenCodeFirstRun()
         pillMoved = false
         hoverChipId = ""
         clockHovered = false
@@ -2317,7 +2396,7 @@ PanelWindow {
     // Live chips: second row of the expanded header.
     Row {
       id: chipsRow
-      x: Math.max(0, Math.round((parent.width - (implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + win.cogWidth)) / 2))
+      x: Math.max(0, Math.round((parent.width - (implicitWidth + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + win.cogWidth)) / 2))
       y: win.expandedRow2Y + Math.round((win.expandedRowHeight - height) / 2)
       spacing: 4
       opacity: (win.mode === "chips" || win.mode === "panel") ? 1 : 0
@@ -2493,10 +2572,55 @@ PanelWindow {
       }
     }
 
+    // OpenCode / Big Pickle stats button: between timer and settings.
+    Rectangle {
+      id: opencodeButton
+      x: chipsRow.x + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6
+      y: win.expandedRow2Y + Math.round((win.expandedRowHeight - height) / 2)
+      width: 30
+      height: 30
+      radius: 9
+      opacity: (win.mode === "chips" || win.mode === "panel") ? 1 : 0
+      enabled: win.mode === "chips" || win.mode === "panel"
+      color: (win.opencodeHovered || (win.mode === "panel" && win.panelKey === "opencode"))
+        ? Util.alpha(win.fg, 0.14)
+        : Util.alpha(win.fg, 0.04)
+      border.width: 1
+      border.color: win.opencodeHovered
+        ? Util.alpha(win.fg, 0.24)
+        : Util.alpha(win.fg, 0.08)
+
+      Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
+      Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+      Text {
+        anchors.centerIn: parent
+        textFormat: Text.PlainText
+        text: "OC"
+        color: (win.opencodeHovered || (win.mode === "panel" && win.panelKey === "opencode"))
+          ? win.fg : win.mutedFg
+        font.family: win.islandFontFamily
+        font.pixelSize: Style.font.caption
+        font.bold: true
+      }
+
+      Rectangle {
+        visible: win.opencodeAlertVisible
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: 5
+        anchors.topMargin: 5
+        width: 6
+        height: 6
+        radius: 3
+        color: win.warningFg
+      }
+    }
+
     // Settings cog: at the end of the second row with the panel chips.
     Rectangle {
       id: cogButton
-      x: chipsRow.x + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6
+      x: chipsRow.x + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6
       y: win.expandedRow2Y + Math.round((win.expandedRowHeight - height) / 2)
       width: win.cogWidth
       height: 30
@@ -2954,8 +3078,8 @@ PanelWindow {
         ? Qt.PointingHandCursor
         : ((win.hoverChipId !== "" || win.clockHovered || win.dateHovered
             || win.cogHovered || win.timerHovered || win.remindersHovered
-            || win.notificationsHovered || win.indicatorHoverKey !== ""
-            || win.titleHovered)
+            || win.notificationsHovered || win.opencodeHovered
+            || win.indicatorHoverKey !== "" || win.titleHovered)
           ? Qt.PointingHandCursor : Qt.ArrowCursor)
 
       property real lastX: -1
@@ -3026,6 +3150,10 @@ PanelWindow {
         }
         if (win.isOverTimerButton(mouse.x, mouse.y)) {
           win.toggleTimer()
+          return
+        }
+        if (win.isOverOpenCodeButton(mouse.x, mouse.y)) {
+          win.toggleInline("opencode")
           return
         }
         if (win.isOverNotificationsButton(mouse.x, mouse.y)) {

@@ -132,11 +132,12 @@ def patch_shell():
         changed = True
 
     right = section("right")
-    right_ids = ids(right)
-    right[:] = [e for e in right if (e.get("id") if isinstance(e, dict) else e)
-                not in ("omarchy.network", "omarchy.power", "nik.network", "nik.power", "nik.cpu", "remco.wireguard")]
-    right.extend([{"id": pid} for pid in CHIP_IDS])
-    changed = True
+    managed = {"omarchy.network", "omarchy.power", "nik.network", "nik.power", "nik.cpu", "remco.wireguard"}
+    kept = [e for e in right if (e.get("id") if isinstance(e, dict) else e) not in managed]
+    desired_right = kept + [{"id": pid} for pid in CHIP_IDS]
+    if right != desired_right:
+        right[:] = desired_right
+        changed = True
 
     center_end = section("centerEnd")
     ce_ids = ids(center_end)
@@ -147,6 +148,21 @@ def patch_shell():
     if changed:
         save_json(path, cfg)
     return changed
+
+
+def install_skill():
+    src = os.path.join(REPO, "skills", "dynamic-island", "SKILL.md")
+    if not os.path.isfile(src):
+        return False
+    dst = os.path.join(HOME, ".config", "opencode", "skills", "dynamic-island", "SKILL.md")
+    if os.path.isfile(dst):
+        with open(src, encoding="utf-8") as a, open(dst, encoding="utf-8") as b:
+            if a.read() == b.read():
+                return False
+    backup(dst)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copy2(src, dst)
+    return True
 
 
 def install_island_config(force=False):
@@ -209,6 +225,8 @@ def main():
         print("Patched ~/.config/omarchy/shell.json")
     if install_keybind():
         print("Added SUPER + ALT + I toggle to ~/.config/hypr/bindings.lua")
+    if install_skill():
+        print("Installed dynamic-island OpenCode skill")
     if not args.no_restart:
         restart_shell()
     print("Done.")

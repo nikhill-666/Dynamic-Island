@@ -36,5 +36,6 @@
   "dockAutoCycle": false,
   "sidebarToggles": false,
   "glitchEffects": true,
+  "opencodeFirstRunCheck": true,
   "fontFamily": ""
 }

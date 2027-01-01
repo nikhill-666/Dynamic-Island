@@ -1,0 +1,57 @@
+---
+name: dynamic-island
+description: Inspect, customize, and troubleshoot the Dynamic Island pill, bottom dock, sidebars, and its OpenCode / free Big Pickle stats panel on Omarchy (Quickshell/Hyprland). Use when the user asks about the island pill, bar chips, dock modules, sidebars, notifications, timer, reminders, settings, deploy script, or the OpenCode setup check and free-model stats panel.
+license: MIT
+---
+
+# Dynamic Island (Omarchy)
+
+Blank-canvas Dynamic Island-style top pill, bottom dock and hover sidebars for base Omarchy. Public repo: `https://github.com/nikhill-666/Dynamic-Island`.
+
+## Installed layout
+
+Everything lives under `~/.config/omarchy/`:
+
+| Path | Purpose |
+| --- | --- |
+| `plugins/nik.dynamic-island/` | The pill, expanded chips row and inline panels |
+| `plugins/nik.bottom-bar/` | Bottom dock + left/right hover sidebars |
+| `plugins/nik.notifications/`, `nik.osd/`, `nik.bar-colors/` | Companion notification/OSD/theme helpers |
+| `plugins/nik.timer/`, `nik.calendar/`, `nik.cpu/`, `nik.power/`, `nik.network/` | Bar/chip widgets used by the pill |
+| `plugins/io.github.gedankenn.omaweather/`, `remco.wireguard/` | Weather and WireGuard status chips |
+| `dynamic-island.json` | Island options (hot-reloads on save) |
+| `shell.json` | `bar.id = "nik.dynamic-island"` and `bar.layout` |
+
+The expanded pill's second row has the bar chips plus four buttons: notifications, reminders, timer, **OC** (OpenCode/Big Pickle stats) and the settings cog.
+
+## OpenCode / free Big Pickle
+
+No OpenCode Go plan, API key or subscription is used. Free models come from OpenCode v2 itself (`opencode/big-pickle` is the default).
+
+- `~/.config/omarchy/plugins/nik.dynamic-island/opencode-ctl.py` collects `opencode stats --json --days 7 --full` and `opencode models`, checks `~/.config/opencode/opencode.json`, and writes check state to `~/.local/state/omarchy/dynamic-island/opencode-check.json`.
+- First pill expansion on a fresh install runs `opencode-ctl.py check --first-run` once. If OpenCode is missing, outdated, or its default model is not free, it sends a desktop notification (`notify-send`) and opens the **OPENCODE · BIG PICKLE** panel with exact fix commands. Dismiss it with **DISMISS**; re-run the check anytime from Settings (**RE-CHECK OPENCODE SETUP**) or from the panel's **RE-CHECK** button.
+- Commands:
+  ```bash
+  CTL=~/.config/omarchy/plugins/nik.dynamic-island/opencode-ctl.py
+  python3 "$CTL" stats        # today + 7-day stats, free models, config model
+  python3 "$CTL" check        # re-run setup checks
+  python3 "$CTL" fix          # set default model to opencode/big-pickle (backs up config)
+  python3 "$CTL" set-model opencode/big-pickle
+  ```
+- To launch OpenCode from the panel, click **LAUNCH OPENCODE (BIG PICKLE · FREE)** (uses `omarchy-launch-terminal -- opencode`).
+
+## Common tasks
+
+- **Toggle between pill and stock Omarchy bar:** `SUPER + ALT + I` or `~/.config/omarchy/plugins/nik.dynamic-island/bar-toggle.sh toggle`.
+- **Change pill/dock options:** Settings cog → pill, widgets, dock and screen text-size/scale toggles; or edit `~/.config/omarchy/dynamic-island.json`.
+- **Change right sidebar placeholders:** `plugins/nik.bottom-bar/RightNet.qml` (big `1`) and `RightHomelab.qml` (big `2`). Hover to reveal, click to pin.
+- **WireGuard remote assistance:** import a NetworkManager profile with `nmcli connection import type wireguard file /path/to/tunnel.conf` (or `/etc/wireguard/wg-quick`); no VPN-provider account or client is needed.
+- **Re-deploy from the repo:** `./scripts/deploy.sh --local` or `./scripts/deploy.sh user@host`. Existing `dynamic-island.json` is preserved unless `--force-config` is passed; modified files are backed up first.
+- **Install the skill on a new machine:** `scripts/install.py` copies `skills/dynamic-island/SKILL.md` to `~/.config/opencode/skills/dynamic-island/SKILL.md`.
+
+## Troubleshooting
+
+- **Pill did not appear:** check `omarchy-restart-shell`, then verify `shell.json` has `"bar": {"id": "nik.dynamic-island"}` and that required plugins are not in `disabledPlugins`.
+- **OpenCode panel shows SETUP NEEDED:** read the exact command shown in the panel or notification. `python3 "$CTL" fix` handles a paid/invalid/missing default model; install OpenCode v2 if `OPENCODE NEEDED` is shown.
+- **Stats blank:** `opencode stats --json --days 7 --full` must succeed; launch OpenCode once to create local stats, then click **RE-CHECK**.
+- **QML changes not reflected:** restart the shell with `omarchy-restart-shell` (or check `qmllint` on the edited file).

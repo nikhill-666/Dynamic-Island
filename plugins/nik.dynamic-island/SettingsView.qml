@@ -32,6 +32,7 @@ Item {
   property string selectedFont: ""
   property string pluginVersion: ""
   property var saveOption: null
+  signal checkOpenCodeRequested()
 
   readonly property string versionLabel: root.pluginVersion !== ""
     ? "DYNAMIC ISLAND  ·  v" + root.pluginVersion : ""
@@ -699,6 +700,47 @@ Item {
       label: "TILING AUTO-HIDE"
       value: root.tilingAutoHideOn
       onToggled: root.applyOption("tilingAutoHide", !root.tilingAutoHideOn)
+    }
+
+    Rectangle {
+      width: parent.width
+      height: 44
+      radius: 10
+      color: ocRowArea.containsMouse ? Util.alpha(root.accent, 0.16) : Util.alpha(root.fg, 0.04)
+      border.width: 1
+      border.color: ocRowArea.containsMouse
+        ? Util.alpha(root.accent, 0.40) : Util.alpha(root.fg, 0.08)
+      Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+      Text {
+        anchors.left: parent.left
+        anchors.leftMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        textFormat: Text.PlainText
+        text: "RE-CHECK OPENCODE SETUP"
+        color: root.fg
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        font.letterSpacing: 0.5
+      }
+      Text {
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        textFormat: Text.PlainText
+        text: "OC"
+        color: root.accent
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.bold: true
+      }
+      MouseArea {
+        id: ocRowArea
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.checkOpenCodeRequested()
+      }
     }
 
     Rectangle {
