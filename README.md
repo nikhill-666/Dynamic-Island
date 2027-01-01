@@ -167,7 +167,7 @@ Settings has a **SIDEBAR** tab with **UPPER POPOUT** and **LOWER POPOUT** choice
 | `disabled` | No hit strip or popout on that third of the right edge |
 | `fastfetch` | Animated teletype fastfetch system profile, refreshed while open |
 | `led` | Segmented LED upload/download meters from `/proc/net/dev` with peak hold and auto-ranging |
-| `git` | Status of the Dynamic-Island git repo (branch, clean/dirty, ahead/behind, changed files) with a **PULL + DEPLOY** button running `git pull --ff-only` then `scripts/deploy.sh --local` |
+| `git` | Status of the Dynamic-Island git repo (branch, clean/dirty, ahead/behind, changed files) with a **PULL + DEPLOY** button running `git fetch` + `git merge --ff-only` then `scripts/deploy.sh --local` |
 
 Defaults are upper `fastfetch`, lower `led`. The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynamic-island` and common alternatives; set `gitRepo` in `dynamic-island.json` to override. Hover the right edge to reveal a panel; click the pin to keep it open.
 

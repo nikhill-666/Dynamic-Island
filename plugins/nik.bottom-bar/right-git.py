@@ -125,6 +125,8 @@ def status(repo_arg):
     ahead = 0
     behind = 0
     code_ab, ab, _ = run_git(repo, ["rev-list", "--left-right", "--count", "HEAD...@{upstream}"])
+    if code_ab != 0 and branch and branch != "detached":
+        code_ab, ab, _ = run_git(repo, ["rev-list", "--left-right", "--count", "HEAD...origin/" + branch])
     if code_ab == 0 and ab:
         bits = ab.split()
         if len(bits) >= 2:
@@ -207,9 +209,14 @@ def run_update(repo):
     os.makedirs(STATE_DIR, exist_ok=True)
     script = (
         'set -e\n'
-        'echo "== git pull --ff-only ==="\n'
-        'git -C "$1" pull --ff-only\n'
-        'echo "== deploy ==="\n'
+        'branch=$(git -C "$1" symbolic-ref --short -q HEAD || echo main)\n'
+        'remote=$(git -C "$1" config --get "branch.$branch.remote" 2>/dev/null || true)\n'
+        'if [ -z "$remote" ] || [ "$remote" = "." ]; then remote=origin; fi\n'
+        'echo "== git fetch $remote =="\n'
+        'git -C "$1" fetch --prune "$remote"\n'
+        'echo "== git merge --ff-only $remote/$branch =="\n'
+        'git -C "$1" merge --ff-only "$remote/$branch"\n'
+        'echo "== deploy =="\n'
         'cd "$1"\n'
         'if [ -x scripts/deploy.sh ]; then ./scripts/deploy.sh --local; else python3 scripts/install.py; fi\n'
     )

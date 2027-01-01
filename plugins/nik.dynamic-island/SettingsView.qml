@@ -618,7 +618,7 @@ Item {
       width: parent.width
       textFormat: Text.PlainText
       wrapMode: Text.WordWrap
-      text: "GIT STATUS · Dynamic-Island repo branch/cleanliness/ahead-behind with PULL + DEPLOY (git pull --ff-only then scripts/deploy.sh --local). Auto-detects ~/Dynamic-Island or ~/Work/dynamic-island; set gitRepo in dynamic-island.json to override."
+      text: "GIT STATUS · Dynamic-Island repo branch/cleanliness/ahead-behind with PULL + DEPLOY (git fetch + merge --ff-only then scripts/deploy.sh --local). Auto-detects ~/Dynamic-Island or ~/Work/dynamic-island; set gitRepo in dynamic-island.json to override."
       color: Util.alpha(root.fg, 0.72)
       font.family: root.fontFamily
       font.pixelSize: Style.font.caption

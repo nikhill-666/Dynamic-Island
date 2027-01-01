@@ -368,7 +368,7 @@ Item {
       Text {
         width: parent.width
         textFormat: Text.PlainText
-        text: "git pull --ff-only · scripts/deploy.sh --local"
+        text: "git fetch + merge --ff-only · scripts/deploy.sh --local"
         color: Util.alpha(root.fg, 0.34)
         font.family: root.fontFamily
         font.pixelSize: Style.font.caption
