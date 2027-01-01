@@ -184,7 +184,7 @@ Settings has a **SIDEBAR** tab with **UPPER POPOUT** and **LOWER POPOUT** choice
 | `led` | Segmented LED upload/download meters from `/proc/net/dev` with peak hold and auto-ranging |
 | `git` | Status of the Dynamic-Island git repo (branch, clean/dirty, ahead/behind, changed files) with a **PULL + DEPLOY** button running `git fetch` + `git merge --ff-only` then `scripts/deploy.sh --local` |
 
-Defaults are upper `fastfetch`, lower `led`. The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynamic-island` and common alternatives; set `gitRepo` in `dynamic-island.json` to override. Hover the right edge to reveal a panel; click the pin to keep it open.
+Defaults are upper `fastfetch`, lower `led`. The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynamic-island` and common alternatives; set `gitRepo` in `dynamic-island.json` to override. Hover the right edge to reveal a panel; click the pin to keep it open. While commits are waiting upstream, a pulsing update bump peeks from the right bar at the Git panel position showing the number of commits behind; hover or click it to expand the Git panel.
 
 ## Remote update notice
 

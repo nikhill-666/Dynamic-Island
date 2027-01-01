@@ -34,11 +34,14 @@ Item {
   property var files: []
   property int ahead: 0
   property int behind: 0
+  property bool pollFast: false
   property string hash: ""
   property string subject: ""
   property string age: ""
   property var update: ({})
   property bool startingUpdate: false
+
+  signal statusUpdated(int behind, int ahead, bool ok, bool dirty)
 
   readonly property bool updating: root.startingUpdate || root.update.running === true
   readonly property bool cleanUpToDate: root.ok && root.loaded && !root.dirty
@@ -59,6 +62,7 @@ Item {
       root.ok = false
       root.errorText = "Invalid status response"
       root.loaded = true
+      root.statusUpdated(0, 0, false, false)
       return
     }
     root.update = data.update && typeof data.update === "object" ? data.update : ({})
@@ -66,6 +70,7 @@ Item {
       root.ok = false
       root.errorText = String(data.error || "No git repo")
       root.loaded = true
+      root.statusUpdated(0, 0, false, false)
       return
     }
     root.ok = true
@@ -82,6 +87,7 @@ Item {
     root.subject = String(data.subject || "")
     root.age = String(data.age || "")
     root.loaded = true
+    root.statusUpdated(root.behind, root.ahead, true, root.dirty)
     if (!root.update.running) root.startingUpdate = false
   }
 
@@ -99,6 +105,14 @@ Item {
   }
 
   onActiveChanged: {
+    if (root.active) root.refresh()
+  }
+
+  onPollFastChanged: {
+    if (root.active && root.pollFast) root.refresh()
+  }
+
+  onGitRepoChanged: {
     if (root.active) root.refresh()
   }
 
@@ -143,7 +157,7 @@ Item {
   }
 
   Timer {
-    interval: 1400
+    interval: root.pollFast ? 1400 : 15000
     repeat: true
     running: root.active
     onTriggered: root.refresh()

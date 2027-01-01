@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
@@ -16,6 +17,13 @@ PanelWindow {
   property string gitRepo: ""
   property string fontFamily: Style.font.family
   property bool glitchEffects: true
+  property int gitBehind: 0
+
+  readonly property int indicatorWidth: 38
+  readonly property int indicatorHeight: 40
+  property bool bumpShown: false
+  property real bumpReveal: 0
+  readonly property color bumpHighlight: root.accent
 
   readonly property bool lower: root.side === "lower"
   readonly property int hitWidth: 10
@@ -65,6 +73,12 @@ PanelWindow {
       width: root.panelOpen ? root.width - card.x + 2 : 0
       height: root.panelOpen ? card.height + 8 : 0
     }
+    Region {
+      x: root.bumpReveal > 0.001 ? gitBumpCard.x - 2 : 0
+      y: root.bumpReveal > 0.001 ? gitBumpCard.y - 4 : 0
+      width: root.bumpReveal > 0.001 ? gitBumpCard.width + 4 : 0
+      height: root.bumpReveal > 0.001 ? gitBumpCard.height + 8 : 0
+    }
   }
 
   NumberAnimation {
@@ -96,8 +110,40 @@ PanelWindow {
     panelRevealAnim.start()
   }
 
+  NumberAnimation {
+    id: bumpAnim
+    target: root
+    property: "bumpReveal"
+    duration: 360
+    easing.type: Easing.OutBack
+    easing.overshoot: 1.7
+  }
+
+  function syncBump() {
+    var should = root.active && root.panel === "git" && !root.panelOpen
+      && root.gitBehind > 0
+    if (should === root.bumpShown) return
+    root.bumpShown = should
+    bumpAnim.stop()
+    bumpAnim.from = root.bumpReveal
+    bumpAnim.to = should ? 1 : 0
+    if (should) {
+      bumpAnim.duration = 360
+      bumpAnim.easing.type = Easing.OutBack
+      bumpAnim.easing.overshoot = 1.7
+    } else {
+      bumpAnim.duration = 300
+      bumpAnim.easing.type = Easing.InBack
+      bumpAnim.easing.overshoot = 1.6
+    }
+    bumpAnim.start()
+  }
+
+  onGitBehindChanged: root.syncBump()
+
   onPanelOpenChanged: {
     animateReveal(root.panelOpen)
+    root.syncBump()
     if (root.panelOpen) closeTimer.stop()
   }
 
@@ -132,6 +178,12 @@ PanelWindow {
       root.reveal = 0
       openTimer.stop()
       closeTimer.stop()
+      bumpAnim.stop()
+      root.bumpShown = false
+      root.bumpReveal = 0
+      root.gitBehind = 0
+    } else {
+      root.syncBump()
     }
   }
 
@@ -142,6 +194,8 @@ PanelWindow {
       panelRevealAnim.stop()
       root.reveal = 0
     }
+    if (root.panel !== "git") root.gitBehind = 0
+    root.syncBump()
   }
 
   Timer {
@@ -149,7 +203,7 @@ PanelWindow {
     interval: 110
     repeat: false
     onTriggered: {
-      if (windowHover.hovered || barHot.containsMouse)
+      if (windowHover.hovered || barHot.containsMouse || bumpHot.containsMouse)
         root.panelOpen = true
     }
   }
@@ -160,7 +214,8 @@ PanelWindow {
     repeat: false
     onTriggered: {
       if (root.pinned) return
-      if (!windowHover.hovered && !barHot.containsMouse && !cardHover.hovered)
+      if (!windowHover.hovered && !barHot.containsMouse && !cardHover.hovered
+          && !bumpHot.containsMouse)
         root.panelOpen = false
     }
   }
@@ -247,6 +302,128 @@ PanelWindow {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.togglePin()
+      }
+    }
+  }
+
+  // Update-available bump on the right bar, styled like the left torrents bump.
+  Rectangle {
+    id: gitBumpCard
+    x: root.width - width
+    y: root.cardTop
+    width: root.hitWidth + root.indicatorWidth * Math.max(0, root.bumpReveal)
+    height: root.indicatorHeight
+    radius: root.cornerRadius
+    color: root.bgColor
+    opacity: root.bumpReveal > 0.001 ? 1 : 0
+    visible: root.bumpShown || root.bumpReveal > 0.001
+    clip: true
+    z: 2
+
+    MouseArea {
+      id: bumpHot
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onEntered: {
+        closeTimer.stop()
+        openTimer.restart()
+      }
+      onExited: root.scheduleClose()
+      onClicked: {
+        root.panelOpen = true
+      }
+    }
+
+    Item {
+      id: bumpContent
+      x: root.hitWidth
+      y: 0
+      width: root.indicatorWidth
+      height: root.indicatorHeight
+      opacity: Math.max(0, Math.min(1, root.bumpReveal))
+      scale: 0.88 + 0.12 * Math.min(1.08, Math.max(0, root.bumpReveal))
+      transformOrigin: Item.Center
+
+      Column {
+        anchors.centerIn: parent
+        spacing: -1
+
+        Item {
+          width: 26
+          height: 24
+          anchors.horizontalCenter: parent.horizontalCenter
+
+          Item {
+            id: updateHalo
+            anchors.centerIn: parent
+            width: 40
+            height: 40
+            visible: root.bumpShown && root.active
+            layer.enabled: visible
+            layer.smooth: true
+            layer.effect: MultiEffect {
+              blurEnabled: true
+              blur: 0.85
+              blurMax: 20
+            }
+            Rectangle {
+              anchors.fill: parent
+              anchors.margins: 10
+              radius: 12
+              color: Util.alpha(root.bumpHighlight, 0.55)
+            }
+            SequentialAnimation on opacity {
+              running: root.bumpShown && root.active
+              loops: Animation.Infinite
+              NumberAnimation {
+                from: 0.75; to: 0.22; duration: 900
+                easing.type: Easing.InOutSine
+              }
+              NumberAnimation {
+                from: 0.22; to: 0.75; duration: 900
+                easing.type: Easing.InOutSine
+              }
+            }
+          }
+
+          Text {
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: "󰑓"
+            color: root.bumpHighlight
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.title
+            transform: Translate { id: updateIconBob }
+          }
+
+          SequentialAnimation {
+            running: root.bumpShown && root.active
+            loops: Animation.Infinite
+            NumberAnimation {
+              target: updateIconBob
+              property: "y"
+              from: 0; to: 2; duration: 700
+              easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+              target: updateIconBob
+              property: "y"
+              from: 2; to: 0; duration: 700
+              easing.type: Easing.InOutSine
+            }
+          }
+        }
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          textFormat: Text.PlainText
+          text: root.gitBehind > 0 ? String(root.gitBehind) : ""
+          color: Util.alpha(root.fg, 0.78)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
       }
     }
   }
@@ -339,12 +516,16 @@ PanelWindow {
   Component {
     id: gitComponent
     RightGit {
-      active: root.active && root.panelOpen
+      active: root.active
+      pollFast: root.panelOpen
       gitRepo: root.gitRepo
       fontFamily: root.fontFamily
       fg: root.fg
       accent: root.accent
       muted: root.muted
+      onStatusUpdated: function(behind, ahead, ok, dirty) {
+        root.gitBehind = ok ? behind : 0
+      }
     }
   }
 }
