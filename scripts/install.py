@@ -26,7 +26,6 @@ OVERLAY_PLUGINS = [
 ]
 
 CHIP_IDS = [
-    "io.github.gedankenn.omaweather",
     "nik.cpu",
     "nik.power",
     "nik.network",
