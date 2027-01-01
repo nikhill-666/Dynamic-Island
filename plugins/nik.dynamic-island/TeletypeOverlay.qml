@@ -21,6 +21,20 @@ PanelWindow {
   property bool locked: false
   property bool enabled: true
 
+  // User-configurable ticker options (Settings -> TELETYPE).
+  property bool notifyNotifications: true
+  property bool notifyGreetings: true
+  property bool notifyWeather: true
+  property bool notifyPower: true
+  property bool notifyMedia: true
+  property bool notifyTorrents: true
+  property int fontSize: Style.font.heading
+  property real shadowStrength: 0.92
+  property bool soundEnabled: false
+  readonly property real resolvedFontSize: Number(root.fontSize) > 0
+    ? Number(root.fontSize) : Style.font.heading
+  readonly property real resolvedShadowStrength: Math.max(0, Math.min(1, Number(root.shadowStrength)))
+
   // Ambient system-event inputs (from the island's media controller; battery
   // and weather are owned locally).
   property bool mediaPlaying: false
@@ -31,6 +45,12 @@ PanelWindow {
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string weatherJsonPath: home + "/.local/state/omarchy/settings/weather.json"
+  readonly property string torrentSeenPath: home + "/.local/state/ttsd/qbt-seen.json"
+  readonly property string wallpaperSourceLink: home + "/.cache/current_wallpaper_source"
+  property string wallpaperTitle: ""
+  property bool _wallpaperTitleSeen: false
+  property var _torrentSeen: ({})
+  property bool _torrentPrimed: false
   property var weatherLocation: null
   property var weatherSnapshot: null
   property bool _weatherBaselineReady: false
@@ -104,7 +124,7 @@ PanelWindow {
   visible: root.enabled
   color: "transparent"
   implicitWidth: 860
-  implicitHeight: 34
+  implicitHeight: Math.max(34, Math.round(root.resolvedFontSize) + 18)
   anchors.left: true
   anchors.bottom: true
   margins.left: 34
@@ -139,8 +159,25 @@ PanelWindow {
     return "MU/TH/UR 6000 // WELCOME BACK, OPERATOR. INTERFACE 801 ONLINE."
   }
 
+  function soundPath(name) {
+    return decodeURIComponent(Qt.resolvedUrl("sounds/" + name).toString()
+      .replace(/^file:\/\//, ""))
+  }
+
+  function startTypeSound() {
+    if (!root.soundEnabled) return
+    typeSound.running = false
+    typeSound.command = ["pw-play", "--volume", "0.34", "--media-role=event",
+      root.soundPath("avp-teletype.wav")]
+    typeSound.running = true
+  }
+
+  function stopTypeSound() {
+    typeSound.running = false
+  }
+
   function announceGreeting(kind) {
-    if (!root.enabled) return
+    if (!root.enabled || !root.notifyGreetings) return
     var text = root.greetingFor(String(kind || "logon"))
     if (root.locked) {
       root.pendingGreeting = text
@@ -163,8 +200,11 @@ PanelWindow {
     root.cursorOn = true
     root.clearGlitch()
     greetingHoldTimer.stop()
-    if (root.typing) typeTimer.restart()
-    else {
+    if (root.typing) {
+      root.startTypeSound()
+      typeTimer.restart()
+    } else {
+      root.stopTypeSound()
       root.typing = false
       greetingHoldTimer.restart()
     }
@@ -197,12 +237,15 @@ PanelWindow {
     root.cursorOn = true
     root.clearGlitch()
     greetingHoldTimer.stop()
-    if (root.typing) typeTimer.restart()
-    else root.finishTyping()
+    if (root.typing) {
+      root.startTypeSound()
+      typeTimer.restart()
+    } else root.finishTyping()
   }
 
   function finishTyping() {
     typeTimer.stop()
+    root.stopTypeSound()
     root.typing = false
     root.cursorOn = true
     if (root.greetingActive) greetingHoldTimer.restart()
@@ -224,6 +267,7 @@ PanelWindow {
   function hideMessage() {
     typeTimer.stop()
     greetingHoldTimer.stop()
+    root.stopTypeSound()
     root.typing = false
     root.greetingActive = false
     root.showing = false
@@ -235,6 +279,11 @@ PanelWindow {
 
   function syncNotifications(force) {
     if (root.locked) return
+    if (!root.enabled || !root.notifyNotifications) {
+      root._rowSig = ""
+      if (!root.greetingActive) root.hideMessage()
+      return
+    }
     var rows = Array.isArray(root.liveRows) ? root.liveRows : []
     if (rows.length === 0) {
       root._rowSig = ""
@@ -261,7 +310,72 @@ PanelWindow {
     return JSON.stringify({ showing: root.showing, greeting: root.greetingActive,
       typing: root.typing, text: root.fullText, locked: root.locked,
       battery: root.batteryMode, weather: root.weatherSnapshot,
-      mediaKey: root.mediaKey })
+      mediaKey: root.mediaKey, wallpaper: root.wallpaperTitle,
+      fontSize: root.resolvedFontSize, shadowStrength: root.resolvedShadowStrength,
+      sound: root.soundEnabled })
+  }
+
+  function usableTorrentName(name, hash) {
+    var text = String(name || "").trim()
+    if (text === "") return ""
+    if (/^[0-9a-f]{40}$/i.test(text)) return ""
+    if (hash !== "" && text.toLowerCase() === String(hash).toLowerCase()) return ""
+    return text
+  }
+
+  function parseTorrentSeen(raw) {
+    var text = String(raw || "").trim()
+    if (text === "") return ({})
+    var map = null
+    try { map = JSON.parse(text) } catch (e) { map = null }
+    if (!map || typeof map !== "object" || Array.isArray(map)) return null
+    var out = {}
+    for (var key in map) {
+      var row = map[key]
+      var progress = 0
+      var name = ""
+      if (typeof row === "number") {
+        progress = Number(row) || 0
+      } else if (row && typeof row === "object") {
+        progress = Number(row.p) || 0
+        name = String(row.n || "")
+      }
+      if (progress > 1.5) progress = progress / 100
+      out[String(key)] = { p: progress, n: name }
+    }
+    return out
+  }
+
+  function adoptTorrentSeen(raw) {
+    var next = root.parseTorrentSeen(raw)
+    if (next === null) return
+    if (!root._torrentPrimed) {
+      root._torrentSeen = next
+      root._torrentPrimed = true
+      return
+    }
+    var prev = root._torrentSeen || ({})
+    var added = []
+    var finished = []
+    for (var hash in next) {
+      var cur = next[hash]
+      var old = prev[hash]
+      var newName = root.usableTorrentName(cur.n, hash)
+      var oldName = old ? root.usableTorrentName(old.n, hash) : ""
+      if (newName !== "" && (old === undefined || oldName === "")) added.push(newName)
+    }
+    for (var gone in prev) {
+      if (next[gone] !== undefined) continue
+      var oldRow = prev[gone]
+      var goneName = root.usableTorrentName(oldRow.n, gone)
+      if (oldRow.p >= 0.9 && goneName !== "") finished.push(goneName)
+    }
+    root._torrentSeen = next
+    if (!root.enabled || root.locked || !root.notifyTorrents) return
+    for (var i = 0; i < added.length; i++)
+      root.announceAmbient("TORRENT // ADDED — " + added[i])
+    for (var j = 0; j < finished.length; j++)
+      root.announceAmbient("TORRENT // FINISHED — " + finished[j])
   }
 
   function pad2(n) {
@@ -300,7 +414,7 @@ PanelWindow {
     }
     if (mode === root._lastBatteryMode) return
     root._lastBatteryMode = mode
-    if (!root.enabled || root.locked) return
+    if (!root.enabled || root.locked || !root.notifyPower) return
     var pct = root.batteryPercent >= 0 ? " — " + root.batteryPercent + "%" : ""
     if (mode === "charging")
       root.announceAmbient("POWER // CHARGING STARTED" + pct)
@@ -320,9 +434,25 @@ PanelWindow {
     return parts.join(" ").replace(/\s+/g, " ").trim()
   }
 
+  // Background video wallpapers (mpv via owe) and the MU/TH/UR event sounds
+  // played through pw-play are not user media; keep them out of MEDIA ticker
+  // notifications even though the island media controller sees them.
+  function ignoredMediaSource() {
+    var title = String(root.mediaTitle || "").trim().toLowerCase()
+    var ident = String(root.mediaIdentity || "").trim().toLowerCase()
+    if (ident === "pw-play" || ident.indexOf("pw-play") !== -1) return true
+    if (title.indexOf("avp-teletype") !== -1) return true
+    if (root.wallpaperTitle !== "" && title === root.wallpaperTitle
+        && (ident === "mpv" || ident === "" || ident === "media")) return true
+    return false
+  }
+
   function evaluateMedia() {
+    // Wait for the first wallpaper lookup so startup never mistakes the video
+    // wallpaper's mpv stream for user media.
+    if (!root._wallpaperTitleSeen) return
     var playing = root.mediaPlaying === true && root.mediaHasMedia === true
-    if (!playing) {
+    if (!playing || root.ignoredMediaSource()) {
       root._mediaWasPlaying = false
       return
     }
@@ -332,7 +462,7 @@ PanelWindow {
     if (wasPlaying && !keyChanged) return
     root._mediaWasPlaying = true
     root._mediaLastKey = key
-    if (root.locked) return
+    if (root.locked || !root.notifyMedia) return
     var desc = root.mediaText()
     if (desc === "") return
     if (!wasPlaying)
@@ -394,6 +524,7 @@ PanelWindow {
   }
 
   function announceWeatherChange(prev, cur) {
+    if (!root.enabled || root.locked || !root.notifyWeather) return
     var loc = root.weatherLocation && root.weatherLocation.name
       ? String(root.weatherLocation.name).toUpperCase() : "LOCAL"
     var oldTemp = prev.temp
@@ -428,12 +559,12 @@ PanelWindow {
       ? String(root.weatherLocation.name).toUpperCase() : "LOCAL"
     if (root._sunriseMin >= 0 && !root._sunriseDone && now >= root._sunriseMin) {
       root._sunriseDone = true
-      if (now - root._sunriseMin <= 15)
+      if (root.notifyWeather && now - root._sunriseMin <= 15)
         root.announceAmbient("SOLAR EVENT // SUNRISE — " + loc + " " + root.formatMinutes(root._sunriseMin))
     }
     if (root._sunsetMin >= 0 && !root._sunsetDone && now >= root._sunsetMin) {
       root._sunsetDone = true
-      if (now - root._sunsetMin <= 15)
+      if (root.notifyWeather && now - root._sunsetMin <= 15)
         root.announceAmbient("SOLAR EVENT // SUNSET — " + loc + " " + root.formatMinutes(root._sunsetMin))
     }
   }
@@ -474,6 +605,17 @@ PanelWindow {
     }
   }
 
+  onEnabledChanged: {
+    if (!root.enabled) {
+      root.pendingGreeting = ""
+      root.greetingQueue = []
+      root.hideMessage()
+      root._rowSig = ""
+    } else {
+      root.syncNotifications(true)
+    }
+  }
+  onNotifyNotificationsChanged: root.syncNotifications(true)
   onLiveRowsChanged: root.syncNotifications(false)
   onBatteryModeChanged: root.evaluateBattery()
   onMediaPlayingChanged: root.evaluateMedia()
@@ -485,10 +627,51 @@ PanelWindow {
   Component.onCompleted: {
     root._lastBatteryMode = root.batteryMode
     root._mediaWasPlaying = root.mediaPlaying === true && root.mediaHasMedia === true
+      && !root.ignoredMediaSource()
     root._mediaLastKey = root.mediaKey
     if (weatherConfigFile.path !== "") weatherConfigFile.reload()
+    if (torrentSeenFile.path !== "") torrentSeenFile.reload()
     weatherPollTimer.restart()
     startupGreetingTimer.restart()
+  }
+
+  // Follow the active wallpaper source so the video-wallpaper mpv stream can
+  // be recognised by its filename without polling the shell's state.
+  Process {
+    id: wallpaperTitleProc
+    command: ["sh", "-c",
+      'while :; do readlink -f "$1" 2>/dev/null || true; sleep 1; done',
+      "sh", root.wallpaperSourceLink]
+    running: root.enabled
+    stdout: SplitParser {
+      onRead: data => {
+        var path = String(data || "").trim()
+        if (path !== "") {
+          var base = path.split("/").pop().replace(/\.[^.]+$/, "")
+          root.wallpaperTitle = base.toLowerCase()
+        }
+        if (!root._wallpaperTitleSeen) {
+          root._wallpaperTitleSeen = true
+          if (root.ignoredMediaSource()) {
+            root._mediaWasPlaying = false
+            root._mediaLastKey = root.mediaKey
+          }
+          root.evaluateMedia()
+        }
+      }
+    }
+  }
+
+  Timer {
+    id: wallpaperTitleFallback
+    interval: 1000
+    repeat: false
+    running: true
+    onTriggered: {
+      if (root._wallpaperTitleSeen) return
+      root._wallpaperTitleSeen = true
+      root.evaluateMedia()
+    }
   }
 
   FileView {
@@ -500,6 +683,29 @@ PanelWindow {
       if (root.weatherLocation) root.fetchWeather()
     }
     onLoadFailed: root.weatherLocation = null
+  }
+
+  FileView {
+    id: torrentSeenFile
+    path: root.torrentSeenPath
+    watchChanges: true
+    printErrors: false
+    onLoaded: root.adoptTorrentSeen(text())
+    onLoadFailed: {
+      if (!root._torrentPrimed) {
+        root._torrentSeen = ({})
+        root._torrentPrimed = true
+      }
+    }
+    onFileChanged: reload()
+  }
+
+  Timer {
+    id: torrentPollTimer
+    interval: 10000
+    repeat: true
+    running: root.enabled && root.notifyTorrents
+    onTriggered: if (torrentSeenFile.path !== "") torrentSeenFile.reload()
   }
 
   Process {
@@ -567,6 +773,12 @@ PanelWindow {
     repeat: false
     running: false
     onTriggered: root.finishGreetingHold()
+  }
+
+  Process {
+    id: typeSound
+    running: false
+    command: ["true"]
   }
 
   Timer {
@@ -647,7 +859,7 @@ PanelWindow {
       color: root.textColor
       opacity: 0.62
       font.family: root.muthurFont
-      font.pixelSize: Style.font.heading
+      font.pixelSize: root.resolvedFontSize
       font.letterSpacing: 0.7
       wrapMode: Text.NoWrap
       elide: Text.ElideRight
@@ -671,7 +883,7 @@ PanelWindow {
       color: root.urgent
       opacity: root.glitching ? 0.42 : 0
       font.family: root.muthurFont
-      font.pixelSize: Style.font.heading
+      font.pixelSize: root.resolvedFontSize
       font.letterSpacing: 0.7
       wrapMode: Text.NoWrap
       elide: Text.ElideRight
@@ -690,7 +902,7 @@ PanelWindow {
       color: root.warning
       opacity: root.glitching ? 0.32 : 0
       font.family: root.muthurFont
-      font.pixelSize: Style.font.heading
+      font.pixelSize: root.resolvedFontSize
       font.letterSpacing: 0.7
       wrapMode: Text.NoWrap
       elide: Text.ElideRight
@@ -709,7 +921,7 @@ PanelWindow {
       color: root.textColor
       opacity: root.glitchFlicker
       font.family: root.muthurFont
-      font.pixelSize: Style.font.heading
+      font.pixelSize: root.resolvedFontSize
       font.letterSpacing: 0.7
       wrapMode: Text.NoWrap
       elide: Text.ElideRight
@@ -717,6 +929,18 @@ PanelWindow {
       renderType: Text.NativeRendering
       transform: Translate { x: root.glitchOffset }
       Behavior on opacity { NumberAnimation { duration: 30 } }
+      // Same dark drop shadow as the full-screen MU/TH/UR launcher so the
+      // ticker stays readable over bright wallpapers and windows.
+      layer.enabled: root.showing && root.resolvedShadowStrength > 0.005
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        shadowEnabled: root.resolvedShadowStrength > 0.005
+        shadowColor: Qt.rgba(0, 0, 0, root.resolvedShadowStrength)
+        shadowBlur: 0.95
+        shadowVerticalOffset: 0
+        shadowHorizontalOffset: 0
+        blurMax: 22
+      }
     }
   }
 }

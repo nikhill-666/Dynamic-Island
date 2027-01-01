@@ -81,6 +81,16 @@ Item {
     gitRepo: "",
     opencodeFirstRunCheck: true,
     fontFamily: "",
+    teletypeEnabled: true,
+    teletypeNotifications: true,
+    teletypeGreetings: true,
+    teletypeWeather: true,
+    teletypePower: true,
+    teletypeMedia: true,
+    teletypeTorrents: true,
+    teletypeSound: false,
+    teletypeFontSize: 16,
+    teletypeShadowStrength: 0.92,
   })
 
   property var config: defaultConfig
@@ -129,7 +139,21 @@ Item {
     island.runCommand(String(command || ""))
   }
 
+  function normalizeTeletypeFontSize(value) {
+    var n = Number(value)
+    if (!isFinite(n)) return 16
+    return Math.round(Math.max(10, Math.min(28, n)))
+  }
+
+  function normalizeTeletypeShadowStrength(value) {
+    var n = Number(value)
+    if (!isFinite(n)) return 0.92
+    return Math.round(Math.max(0, Math.min(1, n)) * 100) / 100
+  }
+
   function setOption(key, value) {
+    if (key === "teletypeFontSize") value = root.normalizeTeletypeFontSize(value)
+    if (key === "teletypeShadowStrength") value = root.normalizeTeletypeShadowStrength(value)
     var next = {}
     for (var k in root.config) next[k] = root.config[k]
     next[key] = value
@@ -162,7 +186,17 @@ Item {
       rightLower: next.rightLower || "led",
       gitRepo: next.gitRepo || "",
       opencodeFirstRunCheck: next.opencodeFirstRunCheck !== false,
-      fontFamily: next.fontFamily || ""
+      fontFamily: next.fontFamily || "",
+      teletypeEnabled: next.teletypeEnabled !== false,
+      teletypeNotifications: next.teletypeNotifications !== false,
+      teletypeGreetings: next.teletypeGreetings !== false,
+      teletypeWeather: next.teletypeWeather !== false,
+      teletypePower: next.teletypePower !== false,
+      teletypeMedia: next.teletypeMedia !== false,
+      teletypeTorrents: next.teletypeTorrents !== false,
+      teletypeSound: next.teletypeSound === true,
+      teletypeFontSize: root.normalizeTeletypeFontSize(next.teletypeFontSize),
+      teletypeShadowStrength: root.normalizeTeletypeShadowStrength(next.teletypeShadowStrength)
     }
     configFile.setText(JSON.stringify(payload, null, 2) + "\n")
   }
@@ -246,7 +280,17 @@ Item {
       rightLower: rightLower,
       gitRepo: parsed.gitRepo === undefined || parsed.gitRepo === null ? "" : String(parsed.gitRepo),
       opencodeFirstRunCheck: parsed.opencodeFirstRunCheck !== false,
-      fontFamily: parsed.fontFamily === undefined || parsed.fontFamily === null ? "" : String(parsed.fontFamily)
+      fontFamily: parsed.fontFamily === undefined || parsed.fontFamily === null ? "" : String(parsed.fontFamily),
+      teletypeEnabled: parsed.teletypeEnabled !== false,
+      teletypeNotifications: parsed.teletypeNotifications !== false,
+      teletypeGreetings: parsed.teletypeGreetings !== false,
+      teletypeWeather: parsed.teletypeWeather !== false,
+      teletypePower: parsed.teletypePower !== false,
+      teletypeMedia: parsed.teletypeMedia !== false,
+      teletypeTorrents: parsed.teletypeTorrents !== false,
+      teletypeSound: parsed.teletypeSound === true,
+      teletypeFontSize: root.normalizeTeletypeFontSize(parsed.teletypeFontSize === undefined ? 16 : parsed.teletypeFontSize),
+      teletypeShadowStrength: root.normalizeTeletypeShadowStrength(parsed.teletypeShadowStrength === undefined ? 0.92 : parsed.teletypeShadowStrength)
     }
   }
 
@@ -389,6 +433,16 @@ Item {
     id: teletypeOverlay
     liveRows: island.notifyLive
     locked: !!(root.shell && root.shell.sessionLocked)
+    enabled: root.config.teletypeEnabled !== false
+    notifyNotifications: root.config.teletypeNotifications !== false
+    notifyGreetings: root.config.teletypeGreetings !== false
+    notifyWeather: root.config.teletypeWeather !== false
+    notifyPower: root.config.teletypePower !== false
+    notifyMedia: root.config.teletypeMedia !== false
+    notifyTorrents: root.config.teletypeTorrents !== false
+    fontSize: root.config.teletypeFontSize !== undefined ? Number(root.config.teletypeFontSize) : 16
+    shadowStrength: root.config.teletypeShadowStrength !== undefined ? Number(root.config.teletypeShadowStrength) : 0.92
+    soundEnabled: root.config.teletypeSound === true
     mediaPlaying: island.mediaIsPlaying
     mediaHasMedia: island.mediaHasMedia
     mediaTitle: island.mediaTrackTitle

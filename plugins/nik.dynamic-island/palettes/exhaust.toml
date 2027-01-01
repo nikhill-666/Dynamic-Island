@@ -1,0 +1,36 @@
+# Exhaust — based on the "Exhaust / Olive / Sienna / Sand / Tacha / Cloud /
+# Sky" earthy palette screenshot. Aether imports this as an Omarchy
+# colors.toml palette.
+
+mode = "dark"
+
+accent = "#dd583a"
+selection = "#383322"
+selection_foreground = "#f7f2e8"
+muted = "#938f79"
+
+background = "#191502"
+dark_background = "#100d01"
+darker_background = "#080701"
+lighter_background = "#2b2819"
+
+foreground = "#f7f2e8"
+dark_foreground = "#c7c1ad"
+light_foreground = "#fbf8f1"
+bright_foreground = "#ffffff"
+
+red = "#dd583a"
+bright_red = "#f07b5f"
+yellow = "#d6d1b3"
+bright_yellow = "#f0e7c5"
+green = "#cbd665"
+bright_green = "#dee98f"
+orange = "#e27b4d"
+brown = "#494837"
+
+blue = "#92a6a7"
+bright_blue = "#b4c6c7"
+magenta = "#b8745a"
+bright_magenta = "#d89a7f"
+cyan = "#7f9596"
+bright_cyan = "#a9bdbe"

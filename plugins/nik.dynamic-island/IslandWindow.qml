@@ -72,6 +72,35 @@ PanelWindow {
   readonly property bool floatingWorkspace: win.workspaceMode === "floating"
   readonly property bool tilingMode: win.workspaceMode !== "" && !win.floatingWorkspace
   readonly property int pillTop: win.tilingMode ? 0 : win.topOffset
+  // Omarchy's Quake console (special:qconsole) is where the OpenCode agent
+  // drops down. Its tab strip sits behind the centered pill, so while the
+  // console is down the collapsed pill slides into the left margin and returns
+  // to center once the shade closes.
+  property bool opencodeConsoleOpen: false
+  readonly property int collapsedPillDockX: 24
+  property real opencodePillShift: (win.opencodeConsoleOpen && win.mode === "base")
+    ? -Math.max(0, Math.round((win.width - win.animatedSurfaceWidth) / 2) - win.collapsedPillDockX)
+    : 0
+  Behavior on opencodePillShift {
+    NumberAnimation { duration: Style.duration(260); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+  }
+  // While docked (and until the slide back to center finishes) the pill should
+  // not react to pointer movement, so passing over it does not expand it over
+  // the OpenCode tabs. Hover returns only once it is centred again.
+  readonly property bool pillHoverBlocked: win.mode === "base"
+    && (win.opencodeConsoleOpen || Math.abs(win.opencodePillShift) > 0.5)
+  function syncOpencodeConsoleOpen() {
+    var monitor = Hyprland.focusedMonitor
+    var special = monitor && monitor.lastIpcObject ? monitor.lastIpcObject.specialWorkspace : null
+    var name = special && special.name ? String(special.name) : ""
+    win.opencodeConsoleOpen = name === "special:qconsole"
+  }
+  function noteOpencodeConsoleEvent(data) {
+    var raw = String(data || "")
+    var comma = raw.lastIndexOf(",")
+    var workspaceName = comma >= 0 ? raw.slice(0, comma) : raw
+    win.opencodeConsoleOpen = workspaceName === "special:qconsole"
+  }
   // Small top shelf reserved for tiled windows in tiling mode. The reserved
   // zone is painted as a full-width strip with concave curves flowing into the
   // pill (or open panel) beneath it.
@@ -294,7 +323,10 @@ PanelWindow {
     interval: 1000
     repeat: true
     running: true
-    onTriggered: workspaceModeRefresh.restart()
+    onTriggered: {
+      workspaceModeRefresh.restart()
+      win.syncOpencodeConsoleOpen()
+    }
   }
 
   Component.onCompleted: {
@@ -304,6 +336,7 @@ PanelWindow {
     win._lastTargetHeight = win.targetHeight
     win._lastMode = win.mode
     win._pillSurfaceReady = true
+    win.syncOpencodeConsoleOpen()
     workspaceModeRefresh.restart()
     win.pullNotifications()
     win.refreshReminders()
@@ -324,6 +357,7 @@ PanelWindow {
         win.fullscreenEpoch++
         workspaceModeRefresh.restart()
       } else if (name === "activespecial" || name === "activespecialv2") {
+        win.noteOpencodeConsoleEvent(event.data)
         Hyprland.refreshMonitors()
         win.fullscreenEpoch++
         workspaceModeRefresh.restart()
@@ -368,6 +402,7 @@ PanelWindow {
   property bool aboutActive: false
   property bool pillMoved: false
   property bool cogHovered: false
+  property bool paletteHovered: false
   property bool timerHovered: false
   property double expandedAt: 0
   property var activeStatusIds: ({})
@@ -494,6 +529,7 @@ PanelWindow {
     if (panelKey === "system") return "SYSTEM"
     if (panelKey === "audio") return "AUDIO"
     if (panelKey === "weather") return "WEATHER"
+    if (panelKey === "palette") return "PALETTE"
     if (panelKey === "settings") return "OPTIONS"
     if (panelKey === "battery") return "BATTERY"
     if (panelKey === "network") return "NETWORK"
@@ -529,6 +565,7 @@ PanelWindow {
       indicatorHoverKey = ""
       sshHovered = false
       cogHovered = false
+      paletteHovered = false
       timerHovered = false
       remindersHovered = false
       notificationsHovered = false
@@ -759,6 +796,18 @@ PanelWindow {
       vpnWarningOn: win.showVpnWarning
       rightUpperPanel: win.rightUpperChoice
       rightLowerPanel: win.rightLowerChoice
+      teletypeEnabledOn: !(islandConfig && islandConfig.teletypeEnabled === false)
+      teletypeNotificationsOn: !(islandConfig && islandConfig.teletypeNotifications === false)
+      teletypeGreetingsOn: !(islandConfig && islandConfig.teletypeGreetings === false)
+      teletypeWeatherOn: !(islandConfig && islandConfig.teletypeWeather === false)
+      teletypePowerOn: !(islandConfig && islandConfig.teletypePower === false)
+      teletypeMediaOn: !(islandConfig && islandConfig.teletypeMedia === false)
+      teletypeTorrentsOn: !(islandConfig && islandConfig.teletypeTorrents === false)
+      teletypeSoundOn: !!(islandConfig && islandConfig.teletypeSound === true)
+      teletypeFontSize: islandConfig && islandConfig.teletypeFontSize !== undefined
+        ? Number(islandConfig.teletypeFontSize) : Style.font.heading
+      teletypeShadowStrength: islandConfig && islandConfig.teletypeShadowStrength !== undefined
+        ? Number(islandConfig.teletypeShadowStrength) : 0.92
       saveOption: win.saveOption
       onCheckOpenCodeRequested: win.runOpenCodeCheck(false)
     }
@@ -795,6 +844,14 @@ PanelWindow {
       onKeyboardRequested: function(needed) { win.keyboardFocusRequested = needed }
     }
   }
+  Component {
+    id: paletteComponent
+    PaletteView {
+      active: win.mode === "panel" && win.panelKey === "palette"
+      fontFamily: win.islandFontFamily
+      onCloseRequested: win.backToChips()
+    }
+  }
   readonly property var panelComponent: {
     if (panelKey === "calendar") return calendarComponent
     if (panelKey === "system") return systemComponent
@@ -809,6 +866,7 @@ PanelWindow {
     if (panelKey === "settings") return settingsComponent
     if (panelKey === "reminders") return remindersComponent
     if (panelKey === "timer") return timerComponent
+    if (panelKey === "palette") return paletteComponent
     if (panelKey === "opencode") return openCodeComponent
     return null
   }
@@ -1071,6 +1129,13 @@ PanelWindow {
     if (y < p.y - 3 || y > p.y + cogButton.height + 3) return false
     return x >= p.x - 3 && x <= p.x + cogButton.width + 3
   }
+  function isOverPaletteButton(x, y) {
+    if (mode !== "chips" && mode !== "panel") return false
+    if (y < 0 || y > surface.height) return false
+    var p = paletteButton.mapToItem(surface, 0, 0)
+    if (y < p.y - 3 || y > p.y + paletteButton.height + 3) return false
+    return x >= p.x - 3 && x <= p.x + paletteButton.width + 3
+  }
   function isOverSsh(x, y) {
     if (!win.sshActive) return false
     if (y < 0 || y > surface.height) return false
@@ -1143,6 +1208,7 @@ PanelWindow {
     dateHovered = false
     titleHovered = false
     cogHovered = false
+    paletteHovered = false
     timerHovered = false
     remindersHovered = false
     notificationsHovered = false
@@ -1167,6 +1233,7 @@ PanelWindow {
       clockHovered = false
       dateHovered = false
       cogHovered = false
+      paletteHovered = false
       timerHovered = false
       remindersHovered = false
       notificationsHovered = false
@@ -1192,19 +1259,21 @@ PanelWindow {
       return
     }
     var overCog = isOverCog(x, y)
-    var overTimer = !overCog && isOverTimerButton(x, y)
-    var overReminders = !overCog && !overTimer && isOverRemindersButton(x, y)
-    var overNotifications = !overCog && !overTimer && !overReminders && isOverNotificationsButton(x, y)
-    var overOpenCode = !overCog && !overTimer && !overReminders && !overNotifications && isOverOpenCodeButton(x, y)
-    var overSsh = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && isOverSsh(x, y)
-    var overBattery = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && isOverBattery(x, y)
-    var overIndicatorKey = (!overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery)
+    var overPalette = !overCog && isOverPaletteButton(x, y)
+    var overTimer = !overCog && !overPalette && isOverTimerButton(x, y)
+    var overReminders = !overCog && !overPalette && !overTimer && isOverRemindersButton(x, y)
+    var overNotifications = !overCog && !overPalette && !overTimer && !overReminders && isOverNotificationsButton(x, y)
+    var overOpenCode = !overCog && !overPalette && !overTimer && !overReminders && !overNotifications && isOverOpenCodeButton(x, y)
+    var overSsh = !overCog && !overPalette && !overTimer && !overReminders && !overNotifications && !overOpenCode && isOverSsh(x, y)
+    var overBattery = !overCog && !overPalette && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && isOverBattery(x, y)
+    var overIndicatorKey = (!overCog && !overPalette && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery)
       ? indicatorAt(x, y) : ""
     var overIndicator = overIndicatorKey !== ""
-    var id = overCog || overTimer || overReminders || overNotifications || overOpenCode || overSsh || overBattery || overIndicator
+    var id = overCog || overPalette || overTimer || overReminders || overNotifications || overOpenCode || overSsh || overBattery || overIndicator
       ? "" : chipAt(x, y)
     hoverChipId = id
     cogHovered = overCog
+    paletteHovered = overPalette
     timerHovered = overTimer
     remindersHovered = overReminders
     notificationsHovered = overNotifications
@@ -1212,10 +1281,10 @@ PanelWindow {
     sshHovered = overSsh
     batteryHovered = overBattery
     indicatorHoverKey = overIndicatorKey
-    var overTitle = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery
+    var overTitle = !overCog && !overPalette && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery
       && !overIndicator && id === "" && isOverTeletext(x, y)
     titleHovered = overTitle
-    var clearOfChips = !overCog && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery
+    var clearOfChips = !overCog && !overPalette && !overTimer && !overReminders && !overNotifications && !overOpenCode && !overSsh && !overBattery
       && !overIndicator && !overTitle && id === ""
     clockHovered = clearOfChips && isOverTime(x, y)
     dateHovered = clearOfChips && isOverDate(x, y)
@@ -1838,6 +1907,7 @@ PanelWindow {
 
   function onHoverChanged(inside) {
     if (win.mode === "osd") return
+    if (inside && win.pillHoverBlocked) return
     pointerInside = inside
     if (win.mode === "notify") {
       if (inside) {
@@ -1864,6 +1934,7 @@ PanelWindow {
         clockHovered = false
         dateHovered = false
         cogHovered = false
+        paletteHovered = false
         timerHovered = false
         if (tooltipIsChip) {
           tooltipText = ""
@@ -2107,7 +2178,7 @@ PanelWindow {
 
   Rectangle {
     id: surface
-    x: Math.round((win.width - width) / 2)
+    x: Math.round((win.width - width) / 2 + win.opencodePillShift)
     y: win.pillTop
     width: win.animatedSurfaceWidth
     height: win.animatedSurfaceHeight
@@ -2127,7 +2198,7 @@ PanelWindow {
 
     HoverHandler {
       id: surfaceHover
-      enabled: !win.pillTucked
+      enabled: !win.pillTucked && !win.pillHoverBlocked
       onHoveredChanged: win.onHoverChanged(surfaceHover.hovered)
     }
 
@@ -2631,10 +2702,47 @@ PanelWindow {
       }
     }
 
+    // Palette chooser: opens the inline colour-scheme panel between the
+    // OpenCode button and the settings cog.
+    Rectangle {
+      id: paletteButton
+      x: chipsRow.x + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6
+      y: win.expandedRow2Y + Math.round((win.expandedRowHeight - height) / 2)
+      width: 30
+      height: 30
+      radius: 9
+      opacity: (win.mode === "chips" || win.mode === "panel") ? 1 : 0
+      enabled: win.mode === "chips" || win.mode === "panel"
+      color: (win.paletteHovered || (win.mode === "panel" && win.panelKey === "palette"))
+        ? Util.alpha(win.fg, 0.14)
+        : Util.alpha(win.fg, 0.04)
+      border.width: 1
+      border.color: (win.paletteHovered || (win.mode === "panel" && win.panelKey === "palette"))
+        ? Util.alpha(win.fg, 0.24)
+        : Util.alpha(win.fg, 0.08)
+
+      Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
+      Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+      Image {
+        anchors.centerIn: parent
+        width: 19
+        height: 19
+        source: Qt.resolvedUrl("palette-icon.svg")
+        sourceSize.width: 38
+        sourceSize.height: 38
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
+        scale: win.paletteHovered ? 1.06 : 1
+        Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+      }
+    }
+
     // Settings cog: at the end of the second row with the panel chips.
     Rectangle {
       id: cogButton
-      x: chipsRow.x + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6
+      x: chipsRow.x + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6
       y: win.expandedRow2Y + Math.round((win.expandedRowHeight - height) / 2)
       width: win.cogWidth
       height: 30
@@ -3086,16 +3194,18 @@ PanelWindow {
       height: win.mode === "panel" ? win.expandedTopHeight : parent.height
       z: 20
       enabled: win.mode !== "osd" && win.opened && !win.surfaceFaded && !win.pillTucked
-      hoverEnabled: true
+      hoverEnabled: !win.pillHoverBlocked
       acceptedButtons: Qt.LeftButton | Qt.RightButton
       preventStealing: true
-      cursorShape: win.mode === "notify"
-        ? Qt.PointingHandCursor
-        : ((win.hoverChipId !== "" || win.clockHovered || win.dateHovered
-            || win.cogHovered || win.timerHovered || win.remindersHovered
-            || win.notificationsHovered || win.opencodeHovered
-            || win.indicatorHoverKey !== "" || win.titleHovered)
-          ? Qt.PointingHandCursor : Qt.ArrowCursor)
+      cursorShape: win.pillHoverBlocked
+        ? Qt.ArrowCursor
+        : (win.mode === "notify"
+          ? Qt.PointingHandCursor
+          : ((win.hoverChipId !== "" || win.clockHovered || win.dateHovered
+              || win.cogHovered || win.paletteHovered || win.timerHovered || win.remindersHovered
+              || win.notificationsHovered || win.opencodeHovered
+              || win.indicatorHoverKey !== "" || win.titleHovered)
+            ? Qt.PointingHandCursor : Qt.ArrowCursor))
 
       property real lastX: -1
       property real lastY: -1
@@ -3103,7 +3213,7 @@ PanelWindow {
       onEntered: {
         lastX = -1
         lastY = -1
-        if (win.mode === "osd") return
+        if (win.mode === "osd" || win.pillHoverBlocked) return
         win.onHoverChanged(true)
       }
       onExited: {
@@ -3121,6 +3231,7 @@ PanelWindow {
       onPositionChanged: function(mouse) {
         lastX = mouse.x
         lastY = mouse.y
+        if (win.pillHoverBlocked) return
         if (win.mode === "notify") {
           if (!win.pointerInside) win.onHoverChanged(true)
           win.updateHover(mouse.x, mouse.y)
@@ -3161,6 +3272,10 @@ PanelWindow {
         }
         if (win.isOverCog(mouse.x, mouse.y)) {
           win.toggleInline("settings")
+          return
+        }
+        if (win.isOverPaletteButton(mouse.x, mouse.y)) {
+          win.toggleInline("palette")
           return
         }
         if (win.isOverTimerButton(mouse.x, mouse.y)) {

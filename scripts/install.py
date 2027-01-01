@@ -539,6 +539,56 @@ def ensure_cava():
     return ensure_command("cava", "cava", "cava")
 
 
+def install_equaliser():
+    """Install the CAVA Equaliser tiled widget and its desktop entry."""
+    src = os.path.join(REPO, "apps", "equaliser")
+    if not os.path.isdir(src):
+        return False
+    dst = os.path.join(HOME, ".config", "quickshell", "equaliser")
+    os.makedirs(dst, exist_ok=True)
+    changed = False
+    for name in ("cava-eq-window.qml", "TiledWindow.qml", "Theme.qml",
+                 "launch-equaliser.sh"):
+        s = os.path.join(src, name)
+        if not os.path.isfile(s):
+            continue
+        d = os.path.join(dst, name)
+        same = False
+        if os.path.isfile(d):
+            try:
+                with open(s, "rb") as a, open(d, "rb") as b:
+                    same = a.read() == b.read()
+            except OSError:
+                same = False
+        if not same:
+            shutil.copy2(s, d)
+            changed = True
+    launcher = os.path.join(dst, "launch-equaliser.sh")
+    if os.path.isfile(launcher):
+        os.chmod(launcher, 0o755)
+    template_path = os.path.join(src, "cava-eq-window.desktop.in")
+    if os.path.isfile(template_path):
+        with open(template_path, encoding="utf-8") as f:
+            desktop_text = f.read().replace("__LAUNCHER__", launcher)
+        apps_dir = os.path.join(HOME, ".local", "share", "applications")
+        os.makedirs(apps_dir, exist_ok=True)
+        desktop_path = os.path.join(apps_dir, "cava-eq-window.desktop")
+        before = None
+        if os.path.isfile(desktop_path):
+            try:
+                with open(desktop_path, encoding="utf-8") as f:
+                    before = f.read()
+            except OSError:
+                before = None
+        if before != desktop_text:
+            if before is not None:
+                backup(desktop_path)
+            with open(desktop_path, "w", encoding="utf-8") as f:
+                f.write(desktop_text)
+            changed = True
+    return changed
+
+
 def install_uninstaller():
     src = os.path.join(REPO, "scripts", "uninstall.py")
     dst = os.path.join(PLUGINS_DST, "nik.dynamic-island", "uninstall.py")
@@ -652,6 +702,8 @@ def main():
         print("Installed cava for the dock/media visualizer")
     elif cava_state == "missing":
         print("cava could not be installed; run: omarchy pkg add cava")
+    if install_equaliser():
+        print("Installed Equaliser tiled app panel")
     install_uninstaller()
     pam_state = ensure_lock_pam()
     if pam_state == "configured":

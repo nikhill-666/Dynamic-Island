@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Equaliser (Tiled)
+GenericName=Equaliser
+Comment=CAVA stereo L/R equaliser as a tiled Hyprland window — launch, or focus if already open
+Exec="__LAUNCHER__"
+Icon=audio-volume-high
+Terminal=false
+Categories=Audio;AudioVideo;Utility;
+StartupNotify=false
+X-Muthur-App=true
+X-Muthur-Id=cava-eq-window
+X-Muthur-Code=EQW
+X-Muthur-Description=Stereo L/R CAVA equaliser with seven display modes and a live theme palette.
+X-Muthur-Keywords=equaliser equalizer audio cava spectrum stereo visualiser eq
+X-Muthur-Source=~/.config/quickshell/equaliser/cava-eq-window.qml

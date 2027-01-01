@@ -9,7 +9,7 @@ It deploys onto a base Omarchy install, keeps your existing configuration backed
 - **Clean daily interface** — one top pill for time, calendar, weather, system status, media, notifications, timers and quick panels; a bottom dock with workspace, system, weather, dust and audio visualizer modules; and configurable left/right hover sidebars.
 - **Agentic** — live OpenCode pill animation and spoken attention cues, an `OC` stats panel for the free Big Pickle models, a first-run OpenCode setup check, and a bundled OpenCode skill that teaches agents how to inspect and customise the environment.
 - **Extensible** — every piece is a normal Omarchy plugin under `~/.config/omarchy/plugins/`. Add a bar chip, overlay, quick-view panel or right-sidebar option without touching the core; the MU/TH/UR launcher also auto-discovers local apps you publish under `~/.local/share/applications`.
-- **Themed end to end** — wallpaper picker powered by Aether, theme-aware pill/panels/dock, GlitchFrame/RGB ghost effects, and a bundled Dust Motes lock screen.
+- **Themed end to end** — wallpaper picker and live colour-palette chooser powered by Aether, theme-aware pill/panels/dock, GlitchFrame/RGB ghost effects, and a bundled Dust Motes lock screen.
 
 ## Screenshots
 
@@ -73,8 +73,9 @@ The deploy script:
 5. Installs the `dynamic-island` OpenCode skill to `~/.config/opencode/skills/dynamic-island/`
 6. Installs the `agent-sounds` OpenCode plugin and 51 spoken cues to `~/.config/opencode/`, registers it in `opencode.json` and sets `attention.notifications`/`attention.sound` off in `cli.json`
 7. Seeds missing starter wallpapers into `~/Wallpapers` and configures the Dust Motes lock screen/idle timer
-8. Installs `cava` (and ensures Aether is present) if missing and configures password PAM for the lock screen if needed
-9. Installs the uninstaller and restarts the Omarchy shell
+8. Installs the Equaliser tiled app to `~/.config/quickshell/equaliser/` and adds its desktop entry
+9. Installs `cava` (and ensures Aether is present) if missing and configures password PAM for the lock screen if needed
+10. Installs the uninstaller and restarts the Omarchy shell
 
 ## What you get
 
@@ -85,10 +86,11 @@ The deploy script:
 - Notifications, reminders and timer panels
 - Available updates quickview (`SUPER + U`)
 - Wallpaper picker (`SUPER + P`)
+- Colour palette chooser button (inline live Aether palette cards)
 - MU/TH/UR app launcher (`SUPER + ALT + M`)
 - MU/TH/UR about sequence: click the `MU/TH/UR INTERFACE 801` glitch title in the expanded pill
 - OpenCode `OC` stats panel and `nik.agent` animation
-- Settings panel with **PILL**, **DOCK**, **SIDEBAR** and **SHELL** tabs (pill border/shadow/dividers, sidebar toggles, flashing VPN warning, font picker, display text size and scale, OpenCode re-check, dock groups, right sidebar choices, uninstall)
+- Settings panel with **PILL**, **DOCK**, **SIDEBAR**, **TELETYPE** and **SHELL** tabs (pill border/shadow/dividers, sidebar toggles, flashing VPN warning, font picker, display text size and scale, teletype on/off, event categories, font size, shadow strength and typing sound, OpenCode re-check, dock groups, right sidebar choices, uninstall)
 
 ### Bottom dock and sidebars (`nik.bottom-bar`)
 
@@ -108,6 +110,20 @@ The deploy script:
 Defaults are upper `fastfetch` and lower `led`. Hover the right edge to reveal a panel; click the pin to keep it open. While the repo is behind upstream, a pulsing update bump with the commit count peeks from the right bar at the Git panel position — hover or click it to expand the panel.
 
 The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynamic-island` and other common locations; set `gitRepo` in `dynamic-island.json` to override.
+
+### Colour palette chooser
+
+Click the palette icon in the expanded pill (between the OpenCode button and Settings) to open an inline colour-scheme picker for the current wallpaper. It shows a 5 x 2 grid of live swatch cards:
+
+- **EXTRACTED** — the normal Aether palette for the wallpaper
+- **COMPLEMENTARY**, **SPLIT**, **DUOTONE**, **VIBRANT**, **BRIGHT**, **PASTEL**, **SUBTLE** — Aether extraction modes
+- **ROBIN** and **EXHAUST** — fixed palettes shipped as `plugins/nik.dynamic-island/palettes/*.toml`
+
+Each card previews real swatches from `aether --extract-palette --extract-mode <mode>`. Choosing one applies it immediately with `aether --generate` (or `aether --import-colors-toml` for the fixed palettes), recolouring every themed element. Results are cached per wallpaper in `~/.cache/nik.dynamic-island/palettes.json`; the active choice is tracked in `~/.local/state/omarchy/nik.dynamic-island/palette-mode.json`. Also available from a terminal:
+
+```bash
+omarchy-shell nik.dynamic-island panel palette
+```
 
 ### MU/TH/UR app launcher (`SUPER + ALT + M`)
 
@@ -134,6 +150,7 @@ Dynamic Island treats OpenCode as a first-class shell companion, using OpenCode 
 - **First-run check:** on the first pill expansion after install, the environment checks whether OpenCode is installed, current, and configured for a free default model. If not, it sends a desktop notification and opens the **OPENCODE · BIG PICKLE** panel with exact fix commands. Re-check anytime from Settings (**RE-CHECK OPENCODE SETUP**) or the panel's **RECHECK** button.
 - **Stats panel:** the `OC` button opens today + 7-day tokens, prompts, steps, active days and model breakdown from `opencode stats --json`, free-model quick switching, and a launch button.
 - **Pill animation (`nik.agent`):** an infinity-trace comet while OpenCode works, a pulsing `?`/`!` ring when it waits for input/permission, and hidden when idle. Click to focus the console; right-click to manage voice cues.
+- **Collapsed pill dock:** while Omarchy's Quake console workspace (`special:qconsole`) is open, the collapsed pill slides into the left margin so the console tab strip is not hidden by the centered pill; hover is paused while docked and the pill returns to center when the console closes.
 - **Spoken attention cues:** the bundled `agent-sounds` OpenCode plugin writes `~/.local/state/opencode/agent-state.json`, plays 51 spoken clips (done, question, permission, error) from `~/.config/opencode/sounds/` and sends a desktop toast. Right-click the pill indicator to test/toggle cues.
 - **Agent skill:** `~/.config/opencode/skills/dynamic-island/SKILL.md` documents the layout, commands, state files and customisation points so an OpenCode agent can work on the environment directly.
 
@@ -148,6 +165,17 @@ python3 ~/.config/omarchy/plugins/nik.dynamic-island/opencode-ctl.py fix
 `SUPER + P` toggles the bundled `nik.theme-picker` swatch-deck picker pointed at `~/Wallpapers` (change the folder in the picker's gear settings). Every wallpaper appears as a card in the colour scheme it would give your desktop; choosing one sets the wallpaper and recolours the whole desktop from its palette through **Aether**, Omarchy's native wallpaper-to-theme app. Sources include Local, Favourites and Wallhaven.
 
 The deploy script seeds 11 bundled starter images into `~/Wallpapers` (existing custom files are kept): `2974417.png`, `wallhaven-9dw2wk.jpg`, `wallhaven-kx8967.jpg`, `wallhaven-po89l9.jpg`, `wallhaven-vp2w7m.png`, `wallhaven-x62ovv.jpg`, `wallhaven-x6pd8z.jpg`, `wallhaven-xekydd.jpg`, `wallhaven-yq5dmg.jpg`, `wallhaven-yq9o8l.jpg` and `wallhaven-zy5d8o.jpg`. Video wallpapers are supported for stills/previews via `ffmpeg`, but Aether cannot derive a palette from video files, so the starter set is image-only. Picker state lives in `~/.local/state/omarchy/nik.theme-picker/`.
+
+### Equaliser tiled app
+
+The repo ships a standalone stereo L/R CAVA equaliser designed as a normal Hyprland tiled window (tile, resize, move and close like any other app). Deploy installs it to `~/.config/quickshell/equaliser/` and registers a desktop entry, so it also appears automatically in the MU/TH/UR launcher (Applications channel) and desktop app menus.
+
+- **Launch:** pick **Equaliser (Tiled)** in the MU/TH/UR launcher, or run `~/.config/quickshell/equaliser/launch-equaliser.sh` (launch-or-focus).
+- **Display modes:** BARS, SCOPE, MIXED, MIRROR, FILLED, RADIAL and PEAK; click the mode chip or use right-click settings.
+- **Customisation:** right-click the equaliser for mode, colour (live theme palette), playback/mic input, bar opacity and card opacity controls.
+- **Responsive:** band count scales with window width, and the canvas follows the active Omarchy theme live.
+- **State:** `~/.local/state/omarchy/equaliser.log` for the launch log and `/tmp/cava-eq-window-state.conf` for display settings.
+- **Dependency:** `cava` (already installed for the dock/media popout); no additional packages are required.
 
 ### Lock screen and idle (Dust Motes)
 
@@ -222,13 +250,15 @@ Deploy adds these only if not already present; existing bindings are backed up a
 
 ## Configuration and extensibility
 
-- **Island config** (hot-reloads on save): `~/.config/omarchy/dynamic-island.json` — template in `config/dynamic-island.example.json`. Controls `chips`/`inline` widgets, `indicators`, dock modules (`dockStocks`, `dockSys`, `dockMedia`, `dockWeather`, `dockDust`, `dockCava`, `dockAutoCycle`), `sidebarToggles`, `glitchEffects`, `vpnWarning`, `rightUpper`/`rightLower`, `gitRepo`, `opencodeFirstRunCheck`, `fontFamily` and `topOffset`.
+- **Island config** (hot-reloads on save): `~/.config/omarchy/dynamic-island.json` — template in `config/dynamic-island.example.json`. Controls `chips`/`inline` widgets, `indicators`, dock modules (`dockStocks`, `dockSys`, `dockMedia`, `dockWeather`, `dockDust`, `dockCava`, `dockAutoCycle`), `sidebarToggles`, `glitchEffects`, `vpnWarning`, `rightUpper`/`rightLower`, `gitRepo`, `opencodeFirstRunCheck`, `fontFamily`, `topOffset` and teletype options (`teletypeEnabled`, `teletypeNotifications`, `teletypeGreetings`, `teletypeWeather`, `teletypePower`, `teletypeMedia`, `teletypeTorrents`, `teletypeSound`, `teletypeFontSize`, `teletypeShadowStrength`).
 - **Bar layout and plugins:** `~/.config/omarchy/shell.json`
 - **Keybindings:** `~/.config/hypr/bindings.lua`
 - **Launcher settings:** `~/.config/omarchy/nik.muthur.json`
 - **Lock screen settings:** `~/.config/omarchy/lock-designs/settings.json`
 - **State directories:** `~/.local/state/omarchy/dynamic-island/` (update notice, git/right-panel state, snapshots), `~/.local/state/nik.updates/`, `~/.local/state/omarchy/nik.theme-picker/`, `~/.local/state/opencode/agent-state.json`
 - **Add-ons:** drop a new plugin folder under `~/.config/omarchy/plugins/<id>/` with a `manifest.json` and entry point, then enable it in `shell.json` or via Settings. Overlays/panels, bar widgets and services all follow Omarchy's standard plugin model.
+- **Equaliser app source:** editable in `apps/equaliser/`; re-deploy copies it to `~/.config/quickshell/equaliser/` and refreshes its desktop entry.
+- **Palette cache/state:** `~/.cache/nik.dynamic-island/palettes.json` and `~/.local/state/omarchy/nik.dynamic-island/palette-mode.json`.
 - **Local apps:** publish a `.desktop` file under `~/.local/share/applications` pointing at an executable in `~/.local/bin`, `~/Work`, `~/.config/quickshell` or `~/.config/omarchy/plugins` (or set `X-Muthur-App=true`); the MU/TH/UR launcher picks it up automatically.
 - **Agent docs:** `skills/dynamic-island/SKILL.md` (installed to `~/.config/opencode/skills/dynamic-island/`) documents commands, state files, panels and common tasks.
 
@@ -241,7 +271,7 @@ Open the pill **Settings → SHELL** tab and click **UNINSTALL COMPLETELY** (cli
 ./scripts/uninstall.sh --yes    # non-interactive
 ```
 
-The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs`, `nik.theme-picker` and `nik.muthur`), restores the stock Omarchy bar layout (clock/network/power widgets and OSD/notifications), re-enables the stock `omarchy.lock`, restores the original idle timers and stock screensaver toggle, strips the Dynamic Island keybindings, removes `dynamic-island.json`, `nik.muthur.json`, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
+The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs`, `nik.theme-picker` and `nik.muthur`), the Equaliser app (`~/.config/quickshell/equaliser/`) and its desktop entry, restores the stock Omarchy bar layout (clock/network/power widgets and OSD/notifications), re-enables the stock `omarchy.lock`, restores the original idle timers and stock screensaver toggle, strips the Dynamic Island keybindings, removes `dynamic-island.json`, `nik.muthur.json`, palette state/cache, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
 
 ## Troubleshooting
 

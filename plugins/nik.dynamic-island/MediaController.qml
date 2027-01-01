@@ -21,6 +21,9 @@ Item {
   property string preferredPlayerKey: ""
   property var playerStartedAt: ({})
   property int playSerial: 0
+  readonly property string wallpaperSourceLink: (Quickshell.env("HOME") || "")
+    + "/.cache/current_wallpaper_source"
+  property string wallpaperTitle: ""
 
   readonly property var players: Mpris.players ? Mpris.players.values : []
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
@@ -29,7 +32,8 @@ Item {
     var list = []
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i]
-      if (n && n.isStream && isPlaybackStream(n) && n.audio) list.push(n)
+      if (n && n.isStream && isPlaybackStream(n) && n.audio
+          && !MediaModel.streamIsIgnored(n, root.wallpaperTitle)) list.push(n)
     }
     return list
   }
@@ -437,6 +441,24 @@ Item {
     interval: 180
     repeat: false
     onTriggered: if (root.cavaActive && !cavaProcess.running) cavaProcess.running = true
+  }
+
+  // Track the active wallpaper source so its mpv video-wallpaper stream can be
+  // kept out of playbackStreams and never compete with real media.
+  Process {
+    id: wallpaperTitleProc
+    command: ["sh", "-c",
+      'while :; do readlink -f "$1" 2>/dev/null || true; sleep 1; done',
+      "sh", root.wallpaperSourceLink]
+    running: root.active
+    stdout: SplitParser {
+      onRead: data => {
+        var path = String(data || "").trim()
+        if (path === "") return
+        var base = path.split("/").pop().replace(/\.[^.]+$/, "")
+        root.wallpaperTitle = base.toLowerCase()
+      }
+    }
   }
 
   Process {

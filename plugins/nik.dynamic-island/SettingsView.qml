@@ -33,6 +33,16 @@ Item {
   property string activeTab: "pill"
   property string fontFamily: Style.font.family
   property string selectedFont: ""
+  property bool teletypeEnabledOn: true
+  property bool teletypeNotificationsOn: true
+  property bool teletypeGreetingsOn: true
+  property bool teletypeWeatherOn: true
+  property bool teletypePowerOn: true
+  property bool teletypeMediaOn: true
+  property bool teletypeTorrentsOn: true
+  property bool teletypeSoundOn: false
+  property int teletypeFontSize: 16
+  property real teletypeShadowStrength: 0.92
   property string pluginVersion: ""
   property var saveOption: null
   signal checkOpenCodeRequested()
@@ -268,6 +278,16 @@ Item {
     applyOption("fontFamily", String(value || ""))
   }
 
+  Timer {
+    id: teletypeStyleSaveTimer
+    interval: 180
+    repeat: false
+    onTriggered: {
+      root.applyOption("teletypeFontSize", root.teletypeFontSize)
+      root.applyOption("teletypeShadowStrength", root.teletypeShadowStrength)
+    }
+  }
+
   Process {
     id: fontsProc
     command: ["sh", "-c", "fc-list : family | cut -d, -f1 | sed 's/[[:space:]]*$//' | sort -u"]
@@ -460,12 +480,98 @@ Item {
     }
   }
 
+  component SliderSetting: Rectangle {
+    id: setting
+    property string label: ""
+    property string valueText: ""
+    property real from: 0
+    property real to: 1
+    property real stepSize: 1
+    property real value: 0
+    signal moved(real value)
+    width: parent ? parent.width : 688
+    height: settingColumn.implicitHeight + 20
+    radius: 10
+    color: Util.alpha(root.fg, 0.04)
+    border.width: 1
+    border.color: Util.alpha(root.fg, 0.08)
+
+    Column {
+      id: settingColumn
+      x: 12
+      y: 10
+      width: parent.width - 24
+      spacing: 8
+
+      Item {
+        width: parent.width
+        height: 22
+
+        Text {
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: setting.label
+          color: root.fg
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+          font.letterSpacing: 0.5
+        }
+
+        Text {
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: setting.valueText
+          color: root.accent
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+          font.bold: true
+        }
+      }
+
+      Slider {
+        id: settingSlider
+        width: parent.width
+        height: 28
+        from: setting.from
+        to: setting.to
+        stepSize: setting.stepSize
+        value: setting.value
+        onMoved: setting.moved(value)
+        background: Rectangle {
+          x: settingSlider.leftPadding
+          y: settingSlider.topPadding + settingSlider.availableHeight / 2 - height / 2
+          width: settingSlider.availableWidth
+          height: 4
+          radius: 2
+          color: Util.alpha(root.fg, 0.14)
+          Rectangle {
+            width: settingSlider.visualPosition * parent.width
+            height: parent.height
+            radius: 2
+            color: Util.alpha(root.accent, 0.80)
+          }
+        }
+        handle: Rectangle {
+          x: settingSlider.leftPadding + settingSlider.visualPosition
+            * (settingSlider.availableWidth - width)
+          y: settingSlider.topPadding + settingSlider.availableHeight / 2 - height / 2
+          width: 16
+          height: 16
+          radius: 8
+          color: root.accent
+        }
+      }
+    }
+  }
+
   component TabButton: Rectangle {
     id: tab
     property string label: ""
     property bool selected: false
     signal clicked()
-    width: (parent.width - parent.spacing * 3) / 4
+    width: (parent.width - parent.spacing * 4) / 5
     height: 36
     radius: 10
     color: selected
@@ -519,6 +625,11 @@ Item {
       onClicked: root.activeTab = "sidebar"
     }
     TabButton {
+      label: "TELETYPE"
+      selected: root.activeTab === "teletype"
+      onClicked: root.activeTab = "teletype"
+    }
+    TabButton {
       label: "SHELL"
       selected: root.activeTab === "shell"
       onClicked: root.activeTab = "shell"
@@ -532,6 +643,7 @@ Item {
     height: root.activeTab === "shell" ? shellPluginsView.implicitHeight
       : root.activeTab === "dock" ? dockRow.implicitHeight
       : root.activeTab === "sidebar" ? sidebarRow.implicitHeight
+      : root.activeTab === "teletype" ? teletypeRow.implicitHeight
       : columnsRow.implicitHeight
 
   Column {
@@ -1200,6 +1312,208 @@ Item {
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
     }
+    }
+  }
+
+  // TELETYPE tab: ticker on/off, event categories, font/shadow and typing sound.
+  Row {
+    id: teletypeRow
+    visible: root.activeTab === "teletype"
+    width: parent.width
+    spacing: 16
+
+    Column {
+      id: teletypeLeftColumn
+      width: 344
+      spacing: 8
+
+      Text {
+        textFormat: Text.PlainText
+        text: "TELETYPE"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.letterSpacing: 1.1
+      }
+
+      ToggleRow {
+        label: "TELETYPE TICKER"
+        value: root.teletypeEnabledOn
+        onToggled: root.applyOption("teletypeEnabled", !root.teletypeEnabledOn)
+      }
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "Bottom-left MU/TH/UR ticker for unread notifications, greetings and ambient system events."
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+      }
+
+      Rectangle {
+        width: parent.width
+        height: 1
+        color: Util.alpha(root.fg, 0.10)
+        visible: root.dividersOn
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: "NOTIFIES ABOUT"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.letterSpacing: 1.1
+      }
+
+      ToggleRow {
+        label: "DESKTOP NOTIFICATIONS"
+        value: root.teletypeNotificationsOn
+        onToggled: root.applyOption("teletypeNotifications", !root.teletypeNotificationsOn)
+      }
+
+      ToggleRow {
+        label: "GREETINGS"
+        value: root.teletypeGreetingsOn
+        onToggled: root.applyOption("teletypeGreetings", !root.teletypeGreetingsOn)
+      }
+
+      ToggleRow {
+        label: "WEATHER & SOLAR"
+        value: root.teletypeWeatherOn
+        onToggled: root.applyOption("teletypeWeather", !root.teletypeWeatherOn)
+      }
+
+      ToggleRow {
+        label: "POWER"
+        value: root.teletypePowerOn
+        onToggled: root.applyOption("teletypePower", !root.teletypePowerOn)
+      }
+
+      ToggleRow {
+        label: "MEDIA"
+        value: root.teletypeMediaOn
+        onToggled: root.applyOption("teletypeMedia", !root.teletypeMediaOn)
+      }
+
+      ToggleRow {
+        label: "TORRENTS"
+        value: root.teletypeTorrentsOn
+        onToggled: root.applyOption("teletypeTorrents", !root.teletypeTorrentsOn)
+      }
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "Greetings cover logon, resume and screensaver dismissal. Weather covers weather changes plus sunrise/sunset. Torrents reports added and finished downloads from the Arr Stack Downloads queue."
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+      }
+    }
+
+    Column {
+      id: teletypeRightColumn
+      width: parent.width - teletypeLeftColumn.width - teletypeRow.spacing
+      spacing: 8
+
+      Text {
+        textFormat: Text.PlainText
+        text: "APPEARANCE & SOUND"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.letterSpacing: 1.1
+      }
+
+      SliderSetting {
+        label: "FONT SIZE"
+        valueText: root.teletypeFontSize + " px"
+        from: 10
+        to: 28
+        stepSize: 1
+        value: root.teletypeFontSize
+        onMoved: function(value) {
+          root.teletypeFontSize = Math.round(value)
+          teletypeStyleSaveTimer.restart()
+        }
+      }
+
+      SliderSetting {
+        label: "SHADOW STRENGTH"
+        valueText: Math.round(root.teletypeShadowStrength * 100) + "%"
+        from: 0
+        to: 1
+        stepSize: 0.05
+        value: root.teletypeShadowStrength
+        onMoved: function(value) {
+          root.teletypeShadowStrength = Math.round(value * 100) / 100
+          teletypeStyleSaveTimer.restart()
+        }
+      }
+
+      ToggleRow {
+        label: "TELETYPE SOUND"
+        value: root.teletypeSoundOn
+        onToggled: root.applyOption("teletypeSound", !root.teletypeSoundOn)
+      }
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "Plays the MU/TH/UR avp-teletype.wav loop while the ticker types, matching the About panel sound palette."
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+      }
+
+      Rectangle {
+        width: parent.width
+        height: teletypeQuickGuide.implicitHeight + 20
+        radius: 10
+        color: Util.alpha(root.fg, 0.035)
+        border.width: 1
+        border.color: Util.alpha(root.fg, 0.08)
+
+        Column {
+          id: teletypeQuickGuide
+          x: 12
+          y: 10
+          width: parent.width - 24
+          spacing: 5
+
+          Text {
+            textFormat: Text.PlainText
+            text: "TICKER TYPES"
+            color: root.muted
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            font.letterSpacing: 0.9
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "NOTIFICATIONS · newest unread desktop notification"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "AMBIENT · greeting logon/wake lines, weather updates, sunrise/sunset, power changes, media start/track change and torrent added/finished events"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+        }
+      }
     }
   }
 

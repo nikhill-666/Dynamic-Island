@@ -10,7 +10,7 @@ Blank-canvas Dynamic Island-style top pill, bottom dock and hover sidebars for b
 
 ## Installed layout
 
-Everything lives under `~/.config/omarchy/`:
+Most things live under `~/.config/omarchy/`; the tiled Equaliser app lives under `~/.config/quickshell/equaliser/`.
 
 | Path | Purpose |
 | --- | --- |
@@ -27,8 +27,10 @@ Everything lives under `~/.config/omarchy/`:
 | `plugins/io.github.gedankenn.omaweather/`, `remco.wireguard/` | Weather and WireGuard status chips |
 | `dynamic-island.json` | Island options (hot-reloads on save), including `rightUpper` / `rightLower` / `gitRepo` |
 | `shell.json` | `bar.id = "nik.dynamic-island"` and `bar.layout` |
+| `~/.config/quickshell/equaliser/` | Equaliser tiled app (`cava-eq-window.qml`, `TiledWindow.qml`, `Theme.qml`, `launch-equaliser.sh`) + desktop entry `~/.local/share/applications/cava-eq-window.desktop` |
+| `plugins/nik.dynamic-island/PaletteView.qml`, `palette-ctl.py`, `palettes/` | Inline colour-palette chooser and Aether palette extraction/apply helper |
 
-The expanded pill's second row has the bar chips plus buttons: notifications, reminders, timer, **OC** (OpenCode/Big Pickle stats) and the settings cog. Clicking the centered `MU/TH/UR INTERFACE 801` glitch title opens the full-screen MU/TH/UR about sequence with sounds from `plugins/nik.dynamic-island/sounds/`. When OpenCode is working/waiting, the `nik.agent` indicator animates beside the clock; click it to focus the console and right-click for voice cue options.
+The expanded pill's second row has the bar chips plus buttons: notifications, reminders, timer, **OC** (OpenCode/Big Pickle stats), the palette chooser icon and the settings cog. While the OpenCode Quake console workspace (`special:qconsole`) is open, the collapsed pill docks to the left margin so the console tab strip remains visible; hover is paused while docked and the pill re-centers when the console closes. Clicking the centered `MU/TH/UR INTERFACE 801` glitch title opens the full-screen MU/TH/UR about sequence with sounds from `plugins/nik.dynamic-island/sounds/`. When OpenCode is working/waiting, the `nik.agent` indicator animates beside the clock; click it to focus the console and right-click for voice cue options.
 
 ## OpenCode / free Big Pickle
 
@@ -55,6 +57,8 @@ No OpenCode Go plan, API key or subscription is used. Free models come from Open
 - **Flashing VPN warning:** Settings → **FLASHING VPN WARNING** (`vpnWarning` in `dynamic-island.json`); off hides the pulsing red VPN glyph in the collapsed pill only.
 - **MU/TH/UR about sounds:** enabled in `AboutPanel.qml` (`soundEnabled: true`); WAVs live in `plugins/nik.dynamic-island/sounds/` and play via `pw-play`.
 - **OpenCode agent animation + cues:** `indicator: nik.agent` reads `~/.local/state/opencode/agent-state.json` written by `~/.config/opencode/plugins/agent-sounds/` (clips in `~/.config/opencode/sounds/`). Voice pref: `~/.config/opencode/agent-sounds.json`; `omarchy-shell nik.agent test` plays a clip.
+- **Colour palette chooser:** click the palette icon in the expanded pill between **OC** and Settings, or `omarchy-shell nik.dynamic-island panel palette`. Shows live Aether palette cards for EXTRACTED, COMPLEMENTARY, SPLIT, DUOTONE, VIBRANT, BRIGHT, PASTEL, SUBTLE plus fixed ROBIN/EXHAUST presets. Apply runs `aether --generate` / `--import-colors-toml`; cache `~/.cache/nik.dynamic-island/palettes.json`; state `~/.local/state/omarchy/nik.dynamic-island/palette-mode.json`.
+- **Equaliser tiled app:** launch `~/.config/quickshell/equaliser/launch-equaliser.sh` or pick **Equaliser (Tiled)** in the MU/TH/UR launcher (desktop entry auto-discovered). Stereo L/R CAVA with BARS, SCOPE, MIXED, MIRROR, FILLED, RADIAL, PEAK modes, right-click settings (colour, playback/mic input, bar/card opacity), live theme colours and width-aware band count. State `/tmp/cava-eq-window-state.conf`; log `~/.local/state/omarchy/equaliser.log`.
 - **Right sidebar panels:** Settings → **SIDEBAR** sets `rightUpper` / `rightLower` to `disabled`, `fastfetch`, `led` or `git`; higher-level components live in `plugins/nik.bottom-bar/RightPanel.qml` + `RightFastfetch.qml`, `RightLed.qml`, `RightGit.qml`. Hover the right edge to reveal, click the pin to keep open. Git panel runs `right-git.py` (`status` / `update`: `git fetch` + `git merge --ff-only` then `scripts/deploy.sh --local`); override repo path with `gitRepo`.
 - **Wallpaper picker:** `SUPER + P` or `omarchy-shell shell toggle nik.theme-picker '{}'`. Reads `~/Wallpapers`; deploy seeds missing starters from repo `wallpapers/`, installs Aether (`omarchy pkg add aether`) when missing, and recolours via `aether --generate`. Settings live in `~/.local/state/omarchy/nik.theme-picker/settings.json`.
 - **MU/TH/UR app launcher:** `SUPER + ALT + M` or `omarchy-shell shell toggle nik.muthur '{}'`. Two channels: Applications (Terminal/Browser/Files/Editor + auto-discovered local apps) and Quick View (Timer, Theme Picker, Available Updates, Bar Colour). Type to search, Tab switches channels, Enter/click launches, Esc closes. Settings in `~/.config/omarchy/nik.muthur.json`; inspect with `omarchy-shell nik.muthur snapshot`.
@@ -62,7 +66,7 @@ No OpenCode Go plan, API key or subscription is used. Free models come from Open
 - **WireGuard remote assistance:** import a NetworkManager profile with `nmcli connection import type wireguard file /path/to/tunnel.conf` (or `/etc/wireguard/wg-quick`); no VPN-provider account or client is needed.
 - **Re-deploy from the repo:** `./scripts/deploy.sh --local` or `./scripts/deploy.sh user@host`. Existing `dynamic-island.json` is preserved unless `--force-config` is passed; modified files are backed up first.
 - **Install the skill on a new machine:** `scripts/install.py` copies `skills/dynamic-island/SKILL.md` to `~/.config/opencode/skills/dynamic-island/SKILL.md`.
-- **Uninstall completely:** Settings → SHELL → **UNINSTALL COMPLETELY** (two-step confirm) or `./scripts/uninstall.sh --yes`. Removes bundled plugins, restores stock Omarchy bar/keybindings, removes config, OpenCode skill/sounds/plugin wiring and starter wallpapers (custom `~/Wallpapers` files kept).
+- **Uninstall completely:** Settings → SHELL → **UNINSTALL COMPLETELY** (two-step confirm) or `./scripts/uninstall.sh --yes`. Removes bundled plugins, the Equaliser app/desktop entry, restores stock Omarchy bar/keybindings, removes config, palette cache/state, OpenCode skill/sounds/plugin wiring and starter wallpapers (custom `~/Wallpapers` files kept).
 
 ## Troubleshooting
 

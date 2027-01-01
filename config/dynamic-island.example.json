@@ -43,5 +43,15 @@
   "rightLower": "led",
   "gitRepo": "",
   "opencodeFirstRunCheck": true,
-  "fontFamily": ""
+  "fontFamily": "",
+  "teletypeEnabled": true,
+  "teletypeNotifications": true,
+  "teletypeGreetings": true,
+  "teletypeWeather": true,
+  "teletypePower": true,
+  "teletypeMedia": true,
+  "teletypeTorrents": true,
+  "teletypeSound": false,
+  "teletypeFontSize": 16,
+  "teletypeShadowStrength": 0.92
 }

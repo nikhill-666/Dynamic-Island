@@ -237,6 +237,21 @@ function streamIsMprisBacked(node, players) {
   return false
 }
 
+// Background video wallpapers (mpv via owe), event sound players such as
+// pw-play (MU/TH/UR cues) and the ticker's own audio are not user media.
+function streamIsIgnored(node, wallpaperTitle) {
+  if (!node) return true
+  var p = nodeProps(node)
+  var app = String(p["application.name"] || "").trim().toLowerCase()
+  var role = String(p["media.role"] || "").trim().toLowerCase()
+  if (role === "event" || app === "pw-play" || app.indexOf("pw-play") !== -1) return true
+  var title = streamTitle(node).trim().toLowerCase()
+  if (title.indexOf("avp-teletype") !== -1) return true
+  var wall = String(wallpaperTitle || "").trim().toLowerCase()
+  if (wall !== "" && title === wall && (app === "mpv" || app === "" || app === "media")) return true
+  return false
+}
+
 function selectPlaybackStream(streams, players, links, activeState) {
   var values = streams && typeof streams.length === "number" ? streams : []
   var best = null
@@ -280,6 +295,7 @@ if (typeof module !== "undefined") {
     streamHasActiveLink: streamHasActiveLink,
     streamMatchesPlayer: streamMatchesPlayer,
     streamIsMprisBacked: streamIsMprisBacked,
+    streamIsIgnored: streamIsIgnored,
     selectPlaybackStream: selectPlaybackStream,
     playerKey: playerKey,
     labelFor: labelFor,

@@ -361,12 +361,34 @@ def cleanup_opencode():
     remove_path(os.path.join(HOME, ".local", "state", "opencode", "agent-state.json"))
 
 
+def cleanup_equaliser():
+    removed = []
+    targets = (
+        os.path.join(HOME, ".config", "quickshell", "equaliser"),
+        os.path.join(HOME, ".local", "share", "applications", "cava-eq-window.desktop"),
+        os.path.join(HOME, ".local", "state", "omarchy", "equaliser.log"),
+        "/tmp/cava-eq-window-state.conf",
+    )
+    for path in targets:
+        if os.path.exists(path) or os.path.islink(path):
+            if remove_path(path):
+                removed.append(path)
+    try:
+        if os.path.isdir("/tmp/cava-eq-window") and not os.listdir("/tmp/cava-eq-window"):
+            os.rmdir("/tmp/cava-eq-window")
+    except OSError:
+        pass
+    return removed
+
+
 def cleanup_state():
     marker = os.path.join(STATE, "screensaver-disabled-by-install")
     if os.path.isfile(marker):
         remove_path(os.path.join(HOME, ".local", "state", "omarchy", "toggles", "screensaver-off"))
     remove_path(os.path.join(OMARCHY, "dynamic-island.json"))
     remove_path(os.path.join(OMARCHY, "nik.muthur.json"))
+    remove_path(os.path.join(HOME, ".local", "state", "omarchy", "nik.dynamic-island"))
+    remove_path(os.path.join(HOME, ".cache", "nik.dynamic-island"))
     remove_path(STATE)
     remove_path(os.path.join(OMARCHY, "lock-designs"))
     remove_path(os.path.join(HOME, ".local", "state", "nik.updates"))
@@ -442,6 +464,8 @@ def main():
     removed = cleanup_plugins()
     if removed:
         log(f"Removed {len(removed)} plugins: {', '.join(removed)}")
+    if cleanup_equaliser():
+        log("Removed Equaliser tiled app panel")
     cleanup_opencode()
     cleanup_state()
     cleanup_wallpapers()

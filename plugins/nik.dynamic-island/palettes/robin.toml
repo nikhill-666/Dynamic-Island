@@ -1,0 +1,36 @@
+# Robin — based on the "Robin Neon / Robin Black / Heather" and
+# "Electric Lime / Coral Red / Forest Teal" palette screenshots.
+# Aether imports this as an Omarchy colors.toml palette.
+
+mode = "dark"
+
+accent = "#ccff00"
+selection = "#343221"
+selection_foreground = "#e8ffb0"
+muted = "#8a8783"
+
+background = "#1c180d"
+dark_background = "#14110a"
+darker_background = "#0c0a06"
+lighter_background = "#2b271a"
+
+foreground = "#d4d0c9"
+dark_foreground = "#a6a29b"
+light_foreground = "#e2dfd8"
+bright_foreground = "#f0ede7"
+
+red = "#fe5051"
+bright_red = "#ff7d7a"
+yellow = "#e0ff5c"
+bright_yellow = "#f0ff99"
+green = "#a3cc00"
+bright_green = "#ccff00"
+orange = "#e57a5e"
+brown = "#5a4e3b"
+
+blue = "#2b5748"
+bright_blue = "#4a8b76"
+magenta = "#c75a6b"
+bright_magenta = "#fe8b7a"
+cyan = "#5c9c88"
+bright_cyan = "#8fc4b4"
