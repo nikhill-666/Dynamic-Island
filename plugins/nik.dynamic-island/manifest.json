@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.dynamic-island",
+  "name": "Dynamic Island",
+  "version": "0.2.60",
+  "author": "nik",
+  "license": "MIT",
+  "description": "A floating Dynamic Island bar: shows the time, expands on hover into live plugin chips, and morphs into plugin panels on selection. Replaces the stock Omarchy bar when active.",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "IslandPanel.qml"
+  }
+}

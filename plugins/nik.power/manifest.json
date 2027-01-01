@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.power",
+  "name": "Power Insights",
+  "version": "0.1.1",
+  "author": "nik",
+  "license": "MIT",
+  "description": "The built-in Power panel plus battery history and health: level/usage charts for the last 24 hours, 7 or 30 days, and a maximum-capacity trend over the battery's life. Forks omarchy.power's hero, stats and power-profile picker, and adds the charts from aabulkhairov.battery-insights in the same panel.",
+  "kinds": [
+    "bar-widget",
+    "service"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml",
+    "service": "Service.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.power"
+  },
+  "barWidget": {
+    "displayName": "Power",
+    "description": "Battery, power profile, system stats, and battery history/health charts.",
+    "category": "System",
+    "aliases": [
+      "power",
+      "battery",
+      "battery health",
+      "battery history",
+      "battery insights"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "showPercentage": false
+    },
+    "schema": [
+      {
+        "key": "showPercentage",
+        "type": "boolean",
+        "label": "Show battery percentage",
+        "description": "Show the charge percentage next to the battery icon in the bar.",
+        "defaultValue": false
+      }
+    ]
+  }
+}

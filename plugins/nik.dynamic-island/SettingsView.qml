@@ -1,0 +1,1221 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
+import "ScreenModel.js" as ScreenModel
+
+// Options panel opened from the cog in the expanded pill.
+Item {
+  id: root
+
+  property bool borderOn: true
+  property bool shadowOn: true
+  property bool dividersOn: true
+  property bool mediaOn: true
+  property bool clockSecondsOn: false
+  property bool tilingAutoHideOn: false
+  property bool bottomDockLockedOn: false
+  property bool dockStocksOn: true
+  property bool dockSysOn: true
+  property bool dockMediaOn: true
+  property bool dockWeatherOn: true
+  property bool dockDustOn: true
+  property bool dockCavaOn: true
+  property bool dockAutoCycleOn: false
+  property bool sidebarTogglesOn: false
+  property bool glitchEffectsOn: true
+  property string activeTab: "pill"
+  property string fontFamily: Style.font.family
+  property string selectedFont: ""
+  property string pluginVersion: ""
+  property var saveOption: null
+
+  readonly property string versionLabel: root.pluginVersion !== ""
+    ? "DYNAMIC ISLAND  ·  v" + root.pluginVersion : ""
+
+  property var fonts: []
+  property bool fontsLoading: false
+  property bool fontDropdownOpen: false
+
+  readonly property color fg: Commons.Color.popups.text
+  readonly property color muted: Util.alpha(Commons.Color.popups.text, 0.52)
+  readonly property color accent: Commons.Color.accent
+  readonly property var fontChoices: {
+    var out = [""]
+    for (var i = 0; i < fonts.length; i++) out.push(fonts[i])
+    return out
+  }
+
+  // ---- Omarchy screen settings (text size + focused display scale) --------
+  readonly property var textSizeStops: [9, 10, 11, 12, 14, 16, 20]
+  property int previewTextPx: -1
+  property int pendingTextPx: -1
+  readonly property int displayedTextPx: previewTextPx > 0 ? previewTextPx : Style.font.baseSize
+
+  readonly property var scalePresets: ["1", "1.25", "1.6", "2", "3", "4"]
+  property var displayInfo: null
+  property var availableScales: []
+  property string previewScale: ""
+  property string pendingScale: ""
+  property string scaleError: ""
+
+  implicitWidth: 688
+  implicitHeight: tabRow.height + 14 + contentArea.height
+    + (root.versionLabel !== "" ? 32 : 0)
+
+  Component.onCompleted: {
+    if (fonts.length === 0) loadFonts()
+    refreshScreen()
+  }
+
+  function nearestTextStop(px) {
+    var best = 0
+    var bestDist = 1e9
+    for (var i = 0; i < textSizeStops.length; i++) {
+      var d = Math.abs(textSizeStops[i] - Number(px))
+      if (d < bestDist) { bestDist = d; best = i }
+    }
+    return best
+  }
+
+  function currentTextIndex() {
+    return nearestTextStop(displayedTextPx)
+  }
+
+  function adjustTextSize(delta) {
+    var idx = Math.max(0, Math.min(textSizeStops.length - 1, currentTextIndex() + delta))
+    if (idx === currentTextIndex() && previewTextPx < 0) return
+    setTextSize(textSizeStops[idx])
+  }
+
+  function setTextSize(px) {
+    previewTextPx = Number(px)
+    if (textScaleProc.running) {
+      pendingTextPx = Number(px)
+      return
+    }
+    textScaleProc.command = ["omarchy-display-text-size", String(px)]
+    textScaleProc.running = true
+  }
+
+  function refreshScreen() {
+    if (!screenProc.running) screenProc.running = true
+  }
+
+  function parseMonitors(raw) {
+    var list = null
+    try { list = JSON.parse(String(raw || "")) } catch (e) { list = null }
+    if (!Array.isArray(list)) return
+    var chosen = null
+    var fallback = null
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i]
+      if (!m || m.disabled === true) continue
+      if (!fallback) fallback = m
+      if (m.focused === true) { chosen = m; break }
+    }
+    if (!chosen) chosen = fallback
+    if (!chosen) {
+      root.displayInfo = null
+      root.availableScales = []
+      return
+    }
+    root.displayInfo = {
+      name: String(chosen.name || ""),
+      width: Number(chosen.width) || 0,
+      height: Number(chosen.height) || 0,
+      scale: Number(chosen.scale) || 1
+    }
+    root.availableScales = ScreenModel.availableScales(root.scalePresets,
+      root.displayInfo.width, root.displayInfo.height)
+  }
+
+  function scaleLabel(scaleValue) {
+    var w = root.displayInfo ? root.displayInfo.width : 0
+    var h = root.displayInfo ? root.displayInfo.height : 0
+    var clean = ScreenModel.cleanScale(scaleValue, w, h)
+    return (clean !== "" ? clean : ScreenModel.normalizeScale(scaleValue)) + "x"
+  }
+
+  function scaleMatches(scaleValue) {
+    if (!root.displayInfo) return false
+    var wanted = ScreenModel.cleanScale(scaleValue, root.displayInfo.width, root.displayInfo.height)
+    return wanted !== "" && wanted === ScreenModel.normalizeScale(root.displayInfo.scale)
+  }
+
+  function scaleIsActive(scaleValue) {
+    if (root.previewScale !== "") return String(scaleValue) === root.previewScale
+    return scaleMatches(scaleValue)
+  }
+
+  function currentScaleLabel() {
+    if (root.previewScale !== "") return root.scaleLabel(root.previewScale)
+    if (!root.displayInfo) return ""
+    return ScreenModel.normalizeScale(root.displayInfo.scale) + "x"
+  }
+
+  function setScale(scaleValue) {
+    if (!root.displayInfo || root.displayInfo.name === "") return
+    root.scaleError = ""
+    root.previewScale = String(scaleValue)
+    if (scaleProc.running) {
+      root.pendingScale = String(scaleValue)
+      return
+    }
+    scaleProc.command = ["omarchy-hyprland-monitor-scaling", "--monitor",
+      root.displayInfo.name, String(scaleValue)]
+    scaleProc.running = true
+  }
+
+  Process {
+    id: textScaleProc
+    command: ["true"]
+    running: false
+    stdout: StdioCollector { waitForEnd: true }
+    stderr: StdioCollector { waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 && root.pendingTextPx < 0) root.previewTextPx = -1
+    }
+    onRunningChanged: {
+      if (running) return
+      if (root.pendingTextPx >= 0) {
+        var next = root.pendingTextPx
+        root.pendingTextPx = -1
+        root.setTextSize(next)
+      } else if (root.previewTextPx >= 0 && Style.font.baseSize === root.previewTextPx) {
+        root.previewTextPx = -1
+      }
+    }
+  }
+
+  Connections {
+    target: Style
+    function onFontBaseSizeChanged() {
+      if (root.previewTextPx >= 0 && Style.font.baseSize === root.previewTextPx)
+        root.previewTextPx = -1
+    }
+  }
+
+  Process {
+    id: screenProc
+    command: ["hyprctl", "monitors", "-j"]
+    running: false
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.parseMonitors(text)
+    }
+    stderr: StdioCollector { waitForEnd: true }
+  }
+
+  Process {
+    id: scaleProc
+    command: ["true"]
+    running: false
+    stdout: StdioCollector { waitForEnd: true }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var msg = String(text || "").trim().split("\n").pop()
+        if (msg.length > 0) root.scaleError = msg
+      }
+    }
+    onExited: function(code) {
+      if (code !== 0 && root.scaleError === "") root.scaleError = "could not change display scale"
+      if (code === 0) root.scaleError = ""
+      if (root.pendingScale !== "") {
+        var next = root.pendingScale
+        root.pendingScale = ""
+        root.setScale(next)
+        return
+      }
+      scaleRefreshTimer.restart()
+      clearScalePreviewTimer.restart()
+    }
+  }
+
+  Timer {
+    id: scaleRefreshTimer
+    interval: 450
+    repeat: false
+    onTriggered: root.refreshScreen()
+  }
+
+  Timer {
+    id: clearScalePreviewTimer
+    interval: 1000
+    repeat: false
+    onTriggered: root.previewScale = ""
+  }
+
+  function loadFonts() {
+    if (fontsProc.running) return
+    fontsLoading = true
+    fontsProc.running = true
+  }
+
+  function applyOption(key, value) {
+    if (typeof saveOption === "function") saveOption(String(key), value)
+  }
+
+  function applyFont(value) {
+    applyOption("fontFamily", String(value || ""))
+  }
+
+  Process {
+    id: fontsProc
+    command: ["sh", "-c", "fc-list : family | cut -d, -f1 | sed 's/[[:space:]]*$//' | sort -u"]
+    running: false
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var lines = String(text || "").split("\n")
+        var seen = {}
+        var out = []
+        for (var i = 0; i < lines.length; i++) {
+          var name = lines[i].replace(/^\s+|\s+$/g, "")
+          if (name === "" || seen[name]) continue
+          seen[name] = true
+          out.push(name)
+        }
+        root.fonts = out
+        root.fontsLoading = false
+      }
+    }
+    stderr: StdioCollector { waitForEnd: true }
+    onExited: function(code) { root.fontsLoading = false }
+  }
+
+  component ToggleRow: Rectangle {
+    id: row
+    property string label: ""
+    property string glyph: ""
+    property bool value: false
+    signal toggled()
+    width: parent.width
+    height: 44
+    radius: 10
+    color: rowArea.containsMouse ? Util.alpha(root.fg, 0.08) : Util.alpha(root.fg, 0.04)
+    border.width: 1
+    border.color: rowArea.containsMouse ? Util.alpha(root.fg, 0.16) : Util.alpha(root.fg, 0.08)
+
+    Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+    Text {
+      id: rowGlyph
+      visible: row.glyph !== ""
+      anchors.left: parent.left
+      anchors.leftMargin: 12
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: row.glyph
+      color: row.value ? root.accent : root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.bodySmall
+    }
+
+    Text {
+      anchors.left: rowGlyph.visible ? rowGlyph.right : parent.left
+      anchors.leftMargin: rowGlyph.visible ? 8 : 12
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: row.label
+      color: root.fg
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.bodySmall
+      font.letterSpacing: 0.5
+    }
+
+    Item {
+      id: switchGlow
+      anchors.centerIn: switchTrack
+      width: switchTrack.width + 26
+      height: switchTrack.height + 22
+      visible: row.value
+      opacity: row.value ? 1 : 0
+      layer.enabled: visible
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.85
+        blurMax: 28
+      }
+      Rectangle {
+        anchors.fill: parent
+        anchors.margins: 7
+        radius: height / 2
+        color: Util.alpha(root.accent, 0.36)
+      }
+      Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
+    }
+
+    Rectangle {
+      id: switchTrack
+      anchors.right: parent.right
+      anchors.rightMargin: 10
+      anchors.verticalCenter: parent.verticalCenter
+      width: 40
+      height: 22
+      radius: 11
+      color: row.value ? Util.alpha(root.accent, 0.85) : Util.alpha(root.fg, 0.16)
+
+      Behavior on color { ColorAnimation { duration: Style.duration(150) } }
+
+      Rectangle {
+        width: 16
+        height: 16
+        radius: 8
+        anchors.verticalCenter: parent.verticalCenter
+        x: row.value ? switchTrack.width - width - 3 : 3
+        color: row.value ? Commons.Color.background : root.fg
+
+        Behavior on x {
+          NumberAnimation { duration: Style.duration(160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+        }
+      }
+    }
+
+    MouseArea {
+      id: rowArea
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: row.toggled()
+    }
+  }
+
+  component TabButton: Rectangle {
+    id: tab
+    property string label: ""
+    property bool selected: false
+    signal clicked()
+    width: (parent.width - parent.spacing * 3) / 4
+    height: 36
+    radius: 10
+    color: selected
+      ? Util.alpha(root.accent, 0.18)
+      : (tabArea.containsMouse ? Util.alpha(root.fg, 0.08) : Util.alpha(root.fg, 0.04))
+    border.width: 1
+    border.color: selected ? Util.alpha(root.accent, 0.55) : Util.alpha(root.fg, 0.10)
+
+    Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+    Text {
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: tab.label
+      color: tab.selected ? root.accent : root.fg
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.bodySmall
+      font.bold: tab.selected
+      font.letterSpacing: 1.0
+    }
+
+    MouseArea {
+      id: tabArea
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: tab.clicked()
+    }
+  }
+
+  Row {
+    id: tabRow
+    y: 0
+    width: parent.width
+    height: 36
+    spacing: 8
+
+    TabButton {
+      label: "PILL"
+      selected: root.activeTab === "pill"
+      onClicked: root.activeTab = "pill"
+    }
+    TabButton {
+      label: "DOCK"
+      selected: root.activeTab === "dock"
+      onClicked: root.activeTab = "dock"
+    }
+    TabButton {
+      label: "SHELL"
+      selected: root.activeTab === "shell"
+      onClicked: root.activeTab = "shell"
+    }
+  }
+
+  Item {
+    id: contentArea
+    y: tabRow.height + 14
+    width: parent.width
+    height: root.activeTab === "shell" ? shellPluginsView.implicitHeight
+      : root.activeTab === "dock" ? dockRow.implicitHeight
+      : columnsRow.implicitHeight
+
+  ShellPluginsView {
+    id: shellPluginsView
+    visible: root.activeTab === "shell"
+    active: visible
+    width: parent.width
+    fontFamily: root.fontFamily
+    fg: root.fg
+    muted: root.muted
+    accent: root.accent
+    dividersOn: root.dividersOn
+  }
+
+  Row {
+    id: columnsRow
+    visible: root.activeTab === "pill"
+    width: parent.width
+    spacing: 16
+
+    // Left: pill toggles and font
+    Column {
+      id: leftColumn
+      width: 344
+      spacing: 8
+
+    Text {
+      textFormat: Text.PlainText
+      text: "PILL"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 1.1
+    }
+
+    ToggleRow {
+      label: "PILL BORDER"
+      value: root.borderOn
+      onToggled: root.applyOption("border", !root.borderOn)
+    }
+
+    ToggleRow {
+      label: "DROP SHADOW"
+      value: root.shadowOn
+      onToggled: root.applyOption("shadow", !root.shadowOn)
+    }
+
+    ToggleRow {
+      label: "SECTION DIVIDERS"
+      value: root.dividersOn
+      onToggled: root.applyOption("dividers", !root.dividersOn)
+    }
+
+    ToggleRow {
+      label: "SIDEBAR TOGGLES"
+      value: root.sidebarTogglesOn
+      onToggled: root.applyOption("sidebarToggles", !root.sidebarTogglesOn)
+    }
+
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      text: "Shows the toggle rail on the left side bar and hides the expanded status strip; active toggles stay beside the clock when minimized."
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      wrapMode: Text.WordWrap
+    }
+
+    Rectangle {
+      width: parent.width
+      height: 1
+      color: Util.alpha(root.fg, 0.10)
+      visible: root.dividersOn
+    }
+
+    Text {
+      textFormat: Text.PlainText
+      text: "FONT"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 1.1
+    }
+
+    Rectangle {
+      id: fontButton
+      width: parent.width
+      height: 48
+      radius: 10
+      color: fontButtonArea.containsMouse ? Util.alpha(root.fg, 0.10) : Util.alpha(root.fg, 0.04)
+      border.width: 1
+      border.color: root.fontDropdownOpen ? Util.alpha(root.accent, 0.55) : Util.alpha(root.fg, 0.10)
+
+      Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+      Text {
+        anchors.left: parent.left
+        anchors.leftMargin: 12
+        anchors.right: chevron.left
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        textFormat: Text.PlainText
+        text: root.selectedFont !== "" ? root.selectedFont : "Theme default (" + root.fontFamily + ")"
+        color: root.fg
+        font.family: root.selectedFont !== "" ? root.selectedFont : root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        elide: Text.ElideRight
+      }
+
+      Text {
+        id: chevron
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        textFormat: Text.PlainText
+        text: root.fontDropdownOpen ? "▴" : "▾"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+
+      MouseArea {
+        id: fontButtonArea
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+          root.fontDropdownOpen = !root.fontDropdownOpen
+          if (root.fontDropdownOpen) root.loadFonts()
+        }
+      }
+    }
+
+    Rectangle {
+      visible: root.fontDropdownOpen
+      width: parent.width
+      height: Math.min(210, Math.max(46, fontList.contentHeight + 8))
+      radius: 10
+      color: Util.alpha(root.fg, 0.06)
+      border.width: 1
+      border.color: Util.alpha(root.fg, 0.14)
+      clip: true
+
+      ListView {
+        id: fontList
+        anchors.fill: parent
+        anchors.margins: 4
+        spacing: 2
+        clip: true
+        model: root.fontChoices
+        boundsBehavior: Flickable.StopAtBounds
+
+        delegate: Rectangle {
+          id: fontRow
+          required property var modelData
+          readonly property bool isThemeDefault: modelData === ""
+          readonly property bool isSelected: isThemeDefault
+            ? root.selectedFont === ""
+            : String(modelData) === root.selectedFont
+          width: fontList.width
+          height: 30
+          radius: 7
+          color: fontRowArea.containsMouse || isSelected
+            ? Util.alpha(root.accent, 0.16)
+            : "transparent"
+
+          Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 9
+            anchors.right: parent.right
+            anchors.rightMargin: 9
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: fontRow.isThemeDefault ? "Theme default" : String(fontRow.modelData)
+            color: fontRow.isSelected ? root.accent : root.fg
+            font.family: fontRow.isThemeDefault ? root.fontFamily : String(fontRow.modelData)
+            font.pixelSize: Style.font.bodySmall
+            elide: Text.ElideRight
+          }
+
+          MouseArea {
+            id: fontRowArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+              root.applyFont(fontRow.isThemeDefault ? "" : String(fontRow.modelData))
+              root.fontDropdownOpen = false
+            }
+          }
+        }
+      }
+    }
+
+    Text {
+      visible: root.fontsLoading && root.fonts.length === 0
+      textFormat: Text.PlainText
+      text: "LOADING FONTS…"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 0.8
+    }
+
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      text: "Used across the pill and inline panels."
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      wrapMode: Text.WordWrap
+    }
+    }
+
+    // Right: screen text size and display scale
+    Column {
+      id: rightColumn
+      width: parent.width - leftColumn.width - columnsRow.spacing
+      spacing: 8
+
+    Text {
+      textFormat: Text.PlainText
+      text: "PILL · WIDGETS"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 1.1
+    }
+
+    ToggleRow {
+      label: "MEDIA WIDGET"
+      value: root.mediaOn
+      onToggled: root.applyOption("media", !root.mediaOn)
+    }
+
+    ToggleRow {
+      label: "CLOCK SECONDS"
+      value: root.clockSecondsOn
+      onToggled: root.applyOption("clockSeconds", !root.clockSecondsOn)
+    }
+
+    ToggleRow {
+      label: "TILING AUTO-HIDE"
+      value: root.tilingAutoHideOn
+      onToggled: root.applyOption("tilingAutoHide", !root.tilingAutoHideOn)
+    }
+
+    Rectangle {
+      width: parent.width
+      height: 1
+      color: Util.alpha(root.fg, 0.10)
+      visible: root.dividersOn
+    }
+
+    Text {
+      textFormat: Text.PlainText
+      text: "SCREEN"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 1.1
+    }
+
+    // Omarchy text size (shell, GTK and terminals together).
+    Rectangle {
+      width: parent.width
+      height: 56
+      radius: 10
+      color: Util.alpha(root.fg, 0.04)
+      border.width: 1
+      border.color: Util.alpha(root.fg, 0.08)
+
+      Text {
+        anchors.left: parent.left
+        anchors.leftMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        textFormat: Text.PlainText
+        text: "TEXT SIZE"
+        color: root.fg
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        font.letterSpacing: 0.5
+      }
+
+      Row {
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 4
+
+        Rectangle {
+          width: 28
+          height: 28
+          radius: 8
+          color: textDownArea.containsMouse
+            ? Util.alpha(root.fg, 0.14)
+            : Util.alpha(root.fg, 0.05)
+          border.width: 1
+          border.color: Util.alpha(root.fg, 0.10)
+          opacity: root.currentTextIndex() > 0 ? 1.0 : 0.38
+
+          Text {
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: "−"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.title
+          }
+
+          MouseArea {
+            id: textDownArea
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: root.currentTextIndex() > 0
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: root.adjustTextSize(-1)
+          }
+        }
+
+        Text {
+          width: 46
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          horizontalAlignment: Text.AlignHCenter
+          text: root.displayedTextPx + "px"
+          color: root.fg
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+          font.bold: true
+        }
+
+        Rectangle {
+          width: 28
+          height: 28
+          radius: 8
+          color: textUpArea.containsMouse
+            ? Util.alpha(root.fg, 0.14)
+            : Util.alpha(root.fg, 0.05)
+          border.width: 1
+          border.color: Util.alpha(root.fg, 0.10)
+          opacity: root.currentTextIndex() < root.textSizeStops.length - 1 ? 1.0 : 0.38
+
+          Text {
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: "+"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.title
+          }
+
+          MouseArea {
+            id: textUpArea
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: root.currentTextIndex() < root.textSizeStops.length - 1
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: root.adjustTextSize(1)
+          }
+        }
+      }
+    }
+
+    // Focused display scale presets.
+    Rectangle {
+      width: parent.width
+      height: scaleColumn.implicitHeight + 20
+      radius: 10
+      color: Util.alpha(root.fg, 0.04)
+      border.width: 1
+      border.color: Util.alpha(root.fg, 0.08)
+
+      Column {
+        id: scaleColumn
+        x: 12
+        y: 10
+        width: parent.width - 24
+        spacing: 8
+
+        Item {
+          width: parent.width
+          height: 22
+
+          Text {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: "SCALE"
+            color: root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            font.letterSpacing: 0.5
+          }
+
+          Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: root.displayInfo
+              ? root.currentScaleLabel()
+                + (root.displayInfo.name !== "" ? " · " + root.displayInfo.name : "")
+              : "…"
+            color: root.muted
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+          }
+        }
+
+        Text {
+          visible: !root.displayInfo
+          textFormat: Text.PlainText
+          text: "READING DISPLAY…"
+          color: root.muted
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          font.letterSpacing: 0.8
+        }
+
+        Grid {
+          id: scaleGrid
+          visible: !!root.displayInfo && root.availableScales.length > 0
+          width: parent.width
+          columns: Math.max(1, root.availableScales.length)
+          spacing: 4
+
+          readonly property real cellWidth: (width - spacing * (columns - 1)) / columns
+
+          Repeater {
+            model: root.availableScales
+
+            Rectangle {
+              id: scalePill
+              required property string modelData
+              readonly property bool isActive: root.scaleIsActive(modelData)
+              readonly property bool hot: scaleArea.containsMouse
+
+              width: scaleGrid.cellWidth
+              height: 44
+              radius: 10
+              color: isActive
+                ? Util.alpha(root.accent, 0.20)
+                : (hot ? Util.alpha(root.fg, 0.10) : Util.alpha(root.fg, 0.04))
+              border.width: 1
+              border.color: isActive
+                ? Util.alpha(root.accent, 0.55)
+                : (hot ? Util.alpha(root.fg, 0.18) : Util.alpha(root.fg, 0.09))
+
+              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+              Item {
+                anchors.centerIn: parent
+                width: parent.width + 14
+                height: parent.height + 12
+                visible: scalePill.isActive
+                opacity: scalePill.isActive ? 1 : 0
+                layer.enabled: visible
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                  blurEnabled: true
+                  blur: 0.85
+                  blurMax: 20
+                }
+                Rectangle {
+                  anchors.fill: parent
+                  anchors.margins: 7
+                  radius: 10
+                  color: Util.alpha(root.accent, 0.30)
+                }
+                Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
+              }
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: root.scaleLabel(scalePill.modelData)
+                color: scalePill.isActive ? root.accent : root.fg
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+                font.weight: scalePill.isActive ? Font.DemiBold : Font.Normal
+                elide: Text.ElideRight
+                width: parent.width - 6
+                horizontalAlignment: Text.AlignHCenter
+              }
+
+              MouseArea {
+                id: scaleArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.setScale(scalePill.modelData)
+              }
+            }
+          }
+        }
+
+        Text {
+          visible: root.scaleError !== ""
+          width: parent.width
+          textFormat: Text.PlainText
+          text: root.scaleError
+          color: Commons.Color.urgent
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          elide: Text.ElideRight
+        }
+      }
+    }
+
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      text: "Applies to the focused display."
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      wrapMode: Text.WordWrap
+    }
+    }
+  }
+
+  // Dock tab: lock toggle + center module info group switches.
+  Row {
+    id: dockRow
+    visible: root.activeTab === "dock"
+    width: parent.width
+    spacing: 16
+
+    Column {
+      id: dockLeftColumn
+      width: 344
+      spacing: 8
+
+      Text {
+        textFormat: Text.PlainText
+        text: "DOCK"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.letterSpacing: 1.1
+      }
+
+      ToggleRow {
+        label: "LOCK BOTTOM DOCK"
+        value: root.bottomDockLockedOn
+        onToggled: root.applyOption("bottomDockLocked", !root.bottomDockLockedOn)
+      }
+
+      ToggleRow {
+        label: "GLITCH EFFECTS"
+        value: root.glitchEffectsOn
+        onToggled: root.applyOption("glitchEffects", !root.glitchEffectsOn)
+      }
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "RGB ghosting and brief glitch/corruption bursts on dock popup panels, media popouts and the About screen; sustained glitch while music plays on the media panel."
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+      }
+
+      Rectangle {
+        width: parent.width
+        height: 1
+        color: Util.alpha(root.fg, 0.10)
+        visible: root.dividersOn
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: "CENTER MODULE"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.letterSpacing: 1.1
+      }
+
+      ToggleRow {
+        glyph: "\u{F044C}"
+        label: "AUTO-CYCLE MODULES · 30S"
+        value: root.dockAutoCycleOn
+        onToggled: root.applyOption("dockAutoCycle", !root.dockAutoCycleOn)
+      }
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "Click anywhere in the centre module to cycle through the enabled info groups, or let it cycle automatically every 30 seconds."
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+      }
+
+      Rectangle {
+        width: parent.width
+        height: groupGuide.implicitHeight + 20
+        radius: 10
+        color: Util.alpha(root.fg, 0.035)
+        border.width: 1
+        border.color: Util.alpha(root.fg, 0.08)
+
+        Column {
+          id: groupGuide
+          x: 12
+          y: 10
+          width: parent.width - 24
+          spacing: 5
+
+          Text {
+            textFormat: Text.PlainText
+            text: "WHAT EACH GROUP SHOWS"
+            color: root.muted
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            font.letterSpacing: 0.9
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "STOCKS · scrolling market ticker"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "SYS INFO · uptime, RAM usage and battery level"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "MEDIA INFO · current track and position over cava frequencies"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "WEATHER INFO · conditions, sunrise, sunset, daylight hours and pressure"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "HOMELAB · ping traces for Solaris, Arrstack and Artemis"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "DUST MOTES · drifting specks in a narrow band"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "CAVA · stereo frequency bars (flattened when no media plays)"
+            color: Util.alpha(root.fg, 0.72)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+        }
+      }
+    }
+
+    Column {
+      id: dockRightColumn
+      width: parent.width - dockLeftColumn.width - dockRow.spacing
+      spacing: 8
+
+      Text {
+        textFormat: Text.PlainText
+        text: "INFO GROUPS"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.letterSpacing: 1.1
+      }
+
+      ToggleRow {
+        label: "STOCKS"
+        value: root.dockStocksOn
+        onToggled: root.applyOption("dockStocks", !root.dockStocksOn)
+      }
+
+      ToggleRow {
+        label: "SYS INFO"
+        value: root.dockSysOn
+        onToggled: root.applyOption("dockSys", !root.dockSysOn)
+      }
+
+      ToggleRow {
+        label: "MEDIA INFO"
+        value: root.dockMediaOn
+        onToggled: root.applyOption("dockMedia", !root.dockMediaOn)
+      }
+
+      ToggleRow {
+        label: "WEATHER INFO"
+        value: root.dockWeatherOn
+        onToggled: root.applyOption("dockWeather", !root.dockWeatherOn)
+      }
+
+      ToggleRow {
+        label: "DUST MOTES"
+        value: root.dockDustOn
+        onToggled: root.applyOption("dockDust", !root.dockDustOn)
+      }
+
+      ToggleRow {
+        label: "CAVA"
+        value: root.dockCavaOn
+        onToggled: root.applyOption("dockCava", !root.dockCavaOn)
+      }
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "Groups that are off are skipped when cycling. Media Info overlays the current track on cava while music plays; Dust Motes shows drifting specks in a narrow band; Cava shows the frequencies alone."
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+      }
+    }
+  }
+  }
+
+  // Version footer, pinned bottom-left of the settings pane.
+  Text {
+    id: versionFooter
+    anchors.left: parent.left
+    anchors.top: contentArea.bottom
+    anchors.topMargin: 12
+    visible: root.versionLabel !== ""
+    textFormat: Text.PlainText
+    text: root.versionLabel
+    color: root.muted
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.caption
+    font.letterSpacing: 0.8
+  }
+}

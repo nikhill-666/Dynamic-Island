@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.cpu",
+  "name": "CPU Traces",
+  "version": "0.1.0",
+  "author": "nik",
+  "license": "MIT",
+  "description": "Bar chip and detail panel for CPU, memory, thermals, fans and power profiles in the visual language of the homelab ping traces. The bar is a bare vertical fill gauge — no glyph, no number — tinted by CPU load band; the panel shows a large average CPU spark line beside a compact RAM gauge, a cooling row with a fan card and a thermal card, the per-core trace grid, and power-profile buttons at the bottom. Reads /proc/stat, /proc/meminfo and hwmon, so the background cost is one cat plus a handful of tiny file reads per interval.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "cpu",
+    "description": "Average CPU load and a per-core trace panel.",
+    "category": "System",
+    "aliases": ["cpu", "processor", "load", "cores", "performance", "stats", "system"],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "intervalSeconds": 1,
+      "spanSeconds": 60,
+      "goodPercent": 50,
+      "fairPercent": 80,
+      "ramGoodPercent": 70,
+      "ramFairPercent": 90,
+      "fanSlowRpm": 3500,
+      "fanFastRpm": 6000,
+      "tempGoodC": 75,
+      "tempFairC": 90,
+      "showCores": true,
+      "pollWhenClosed": true
+    },
+    "schema": [
+      {
+        "key": "intervalSeconds",
+        "type": "integer",
+        "label": "Sample interval (seconds)",
+        "description": "How often /proc/stat is read. CPU percentages are counter deltas, so this is also the resolution of every point on the traces. Lower values cost one extra `cat` per second but no extra drawing while the panel is closed.",
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "defaultValue": 1
+      },
+      {
+        "key": "spanSeconds",
+        "type": "integer",
+        "label": "Trace window (seconds)",
+        "description": "How much history the average and per-core traces show, and the exact span the min/avg/max figures describe.",
+        "min": 10,
+        "max": 600,
+        "step": 10,
+        "defaultValue": 60
+      },
+      {
+        "key": "goodPercent",
+        "type": "number",
+        "label": "Good below (%)",
+        "description": "Load below this is drawn in the theme's green — on the bar chip, the average trace, and every core tile.",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "defaultValue": 50
+      },
+      {
+        "key": "fairPercent",
+        "type": "number",
+        "label": "Fair below (%)",
+        "description": "Load below this is amber, at or above is red. If this is lower than the good threshold the two are reordered, so a mistyped pair degrades to a wider band rather than turning everything green.",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "defaultValue": 80
+      },
+      {
+        "key": "ramGoodPercent",
+        "type": "number",
+        "label": "RAM good below (%)",
+        "description": "Memory use below this is drawn green. RAM has a different shape from CPU: half full is ordinary, so this defaults higher than the CPU good threshold.",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "defaultValue": 70
+      },
+      {
+        "key": "ramFairPercent",
+        "type": "number",
+        "label": "RAM fair below (%)",
+        "description": "Memory use below this is amber, at or above is red. Reordered against the good threshold if mistyped.",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "defaultValue": 90
+      },
+      {
+        "key": "fanSlowRpm",
+        "type": "integer",
+        "label": "Fan slow below (RPM)",
+        "description": "Below this the fan glyph spins slowly. Above it, up to the fast threshold, it spins at medium speed. A stopped fan (0 RPM) does not spin at all.",
+        "min": 100,
+        "max": 20000,
+        "step": 100,
+        "defaultValue": 3500
+      },
+      {
+        "key": "fanFastRpm",
+        "type": "integer",
+        "label": "Fan fast at or above (RPM)",
+        "description": "At or above this the fan glyph spins fast. Reordered against the slow threshold if mistyped. The thresholds are absolute RPM, not percentages.",
+        "min": 200,
+        "max": 20000,
+        "step": 100,
+        "defaultValue": 6000
+      },
+      {
+        "key": "tempGoodC",
+        "type": "integer",
+        "label": "Temperature good below (°C)",
+        "description": "CPU package, NVMe and Wi-Fi temperatures below this are drawn green.",
+        "min": 0,
+        "max": 150,
+        "step": 1,
+        "defaultValue": 75
+      },
+      {
+        "key": "tempFairC",
+        "type": "integer",
+        "label": "Temperature fair below (°C)",
+        "description": "Temperatures below this are amber, at or above are red. Reordered against the good threshold if mistyped.",
+        "min": 0,
+        "max": 150,
+        "step": 1,
+        "defaultValue": 90
+      },
+      {
+        "key": "showCores",
+        "type": "bool",
+        "label": "Show per-core traces",
+        "description": "Draw the compact trace grid under the average. Off leaves the panel to the average alone, which is useful on machines with many cores.",
+        "defaultValue": true
+      },
+      {
+        "key": "pollWhenClosed",
+        "type": "bool",
+        "label": "Keep sampling while the panel is closed",
+        "description": "On: history is always warm, so opening the panel shows a full trace immediately, at the cost of one `cat /proc/stat` per interval. Off: sampling starts when the panel opens and the trace fills in from the left.",
+        "defaultValue": true
+      }
+    ]
+  }
+}

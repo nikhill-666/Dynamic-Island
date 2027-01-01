@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "clockWidget": "nik.calendar",
+  "topOffset": 14,
+  "chips": [
+    "io.github.gedankenn.omaweather",
+    "nik.cpu",
+    "nik.power",
+    "nik.network",
+    "omarchy.bluetooth",
+    "omarchy.audio"
+  ],
+  "inline": {
+    "io.github.gedankenn.omaweather": "weather",
+    "nik.cpu": "system",
+    "nik.power": "battery",
+    "nik.network": "network",
+    "omarchy.media": "media",
+    "omarchy.bluetooth": "bluetooth",
+    "omarchy.audio": "audio"
+  },
+  "indicators": [],
+  "border": false,
+  "shadow": true,
+  "dividers": true,
+  "media": true,
+  "clockSeconds": false,
+  "tilingAutoHide": false,
+  "bottomDockLocked": false,
+  "dockStocks": false,
+  "dockSys": true,
+  "dockMedia": false,
+  "dockWeather": true,
+  "dockDust": true,
+  "dockCava": true,
+  "dockAutoCycle": false,
+  "sidebarToggles": false,
+  "glitchEffects": true,
+  "fontFamily": ""
+}

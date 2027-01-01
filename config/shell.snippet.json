@@ -1,0 +1,16 @@
+{
+  "bar": {
+    "id": "nik.dynamic-island"
+  },
+  "disabledPlugins": [
+    "omarchy.osd",
+    "omarchy.notifications"
+  ],
+  "plugins": [
+    { "id": "nik.osd" },
+    { "id": "nik.notifications" },
+    { "id": "nik.bottom-bar" },
+    { "id": "nik.bar-colors" },
+    { "id": "nik.timer" }
+  ]
+}

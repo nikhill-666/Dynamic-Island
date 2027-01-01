@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.bar-colors",
+  "name": "Bar colours",
+  "version": "0.1.0",
+  "author": "nik",
+  "license": "MIT",
+  "description": "Pick the bar text colour from the active theme's 16 ANSI colours. Writes a machine-level [bar] text override to ~/.config/omarchy/shell.toml so the transparent bar stops depending on the wallpaper sample alone.",
+  "kinds": ["overlay"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "BarColors.qml"
+  }
+}

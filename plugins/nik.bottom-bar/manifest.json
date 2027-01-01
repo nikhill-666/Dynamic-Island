@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.bottom-bar",
+  "name": "Bottom Info Bar",
+  "version": "0.3.55",
+  "author": "nik",
+  "license": "MIT",
+  "description": "An auto-hiding full-width bottom info bar: Hyprland workspaces, temperature, combined battery \u00b7 RAM, click-cycling center info groups (stocks ticker, sys info, media info over stereo cava, weather info), connectivity sparkline, LAN IP, lock button, portal side bars, the left toggle popout, the right media popout with spinning album-art vinyl and click-to-switch stereo cava bars/waveform visualisation, and hover-activated mini detail panels that grow out of the dock, following the workspace layout mode.",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "BottomBar.qml"
+  }
+}

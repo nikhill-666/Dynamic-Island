@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.timer",
+  "name": "Timer",
+  "version": "1.1.0",
+  "author": "nik",
+  "license": "MIT",
+  "description": "An ember-fuse countdown timer: custom or preset durations (5, 9, 15, 30, 60 min) with a spiral fuse that burns toward the centre, and a sound plus notification when time is up.",
+  "keywords": [
+    "timer",
+    "countdown",
+    "alarm",
+    "clock"
+  ],
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Timer.qml"
+  }
+}

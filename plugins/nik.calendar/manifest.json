@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.calendar",
+  "name": "Calendar",
+  "version": "1.5.1-nik.2",
+  "author": "Nik (fork of Chronica by promaa)",
+  "license": "MIT",
+  "description": "Every calendar you own, in your Omarchy bar, with a full-screen desktop app: two-way sync with Google, CalDAV, Fastmail JMAP and any .ics or webcal feed",
+  "kinds": [
+    "bar-widget"
+  ],
+  "omarchy": {
+    "clonedFrom": "omarchy.clock"
+  },
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Calendar",
+    "description": "Clock that opens your calendar, and a full-screen calendar app",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "center",
+    "semanticCapabilities": [
+      "clock"
+    ]
+  }
+}
