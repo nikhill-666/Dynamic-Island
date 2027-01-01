@@ -41,6 +41,9 @@ Item {
   property bool startingUpdate: false
 
   readonly property bool updating: root.startingUpdate || root.update.running === true
+  readonly property bool cleanUpToDate: root.ok && root.loaded && !root.dirty
+    && root.ahead === 0 && root.behind === 0 && !root.updating
+  readonly property color okColor: "#3fb950"
   readonly property string syncText: {
     if (root.ahead === 0 && root.behind === 0) return "Up to date"
     var bits = []
@@ -338,17 +341,22 @@ Item {
         width: parent.width
         height: 30
         radius: 8
-        color: updateArea.containsMouse && !root.updating
-          ? Util.alpha(root.accent, 0.26) : Util.alpha(root.accent, 0.14)
+        color: root.cleanUpToDate
+          ? Util.alpha(root.okColor, 0.20)
+          : (updateArea.containsMouse && !root.updating
+            ? Util.alpha(root.accent, 0.26) : Util.alpha(root.accent, 0.14))
         border.width: 1
-        border.color: Util.alpha(root.accent, root.updating ? 0.25 : 0.45)
+        border.color: root.cleanUpToDate
+          ? Util.alpha(root.okColor, 0.60)
+          : Util.alpha(root.accent, root.updating ? 0.25 : 0.45)
         opacity: root.updating ? 0.65 : 1
+        Behavior on color { ColorAnimation { duration: Style.duration(120) } }
 
         Text {
           anchors.centerIn: parent
           textFormat: Text.PlainText
-          text: root.updating ? "UPDATING…" : "PULL + DEPLOY"
-          color: root.accent
+          text: root.updating ? "UPDATING…" : (root.cleanUpToDate ? "OK" : "PULL + DEPLOY")
+          color: root.cleanUpToDate ? root.okColor : root.accent
           font.family: root.fontFamily
           font.pixelSize: Style.font.caption
           font.bold: true
@@ -359,7 +367,7 @@ Item {
           id: updateArea
           anchors.fill: parent
           hoverEnabled: true
-          enabled: !root.updating
+          enabled: !root.updating && !root.cleanUpToDate
           cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
           onClicked: root.runUpdate()
         }
