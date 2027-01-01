@@ -256,7 +256,6 @@ Item {
 
   function checkForUpdate() {
     if (root.updateCheckRunning || root.updateNoticeActive) return
-    if (!root.opened) return
     root.updateCheckRunning = true
     updatePollProc.command = ["python3", root.updateCtlPath, "check"]
     updatePollProc.running = false
