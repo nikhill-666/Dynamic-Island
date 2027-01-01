@@ -191,20 +191,33 @@ PanelWindow {
     opacity: root.reveal > 0.001 ? 1 : 0
     visible: root.panelOpen || root.reveal > 0.001
     clip: true
+    z: 3
 
     HoverHandler { id: cardHover }
 
-    Loader {
-      id: contentLoader
+    GlitchFrame {
+      id: panelGlitch
       x: 12
       y: 12
       width: root.panelWidth - 24
       height: root.panelHeight - 24
-      active: root.panel !== "" && root.panel !== "disabled"
-      sourceComponent: root.panel === "fastfetch" ? fastfetchComponent
-        : root.panel === "led" ? ledComponent
-        : root.panel === "git" ? gitComponent
-        : null
+      enabled: root.glitchEffects
+      active: root.reveal > 0.001
+      triggerKey: root.panel
+      opacity: Math.max(0, Math.min(1, root.reveal * 1.3 - 0.12))
+      scale: 0.93 + 0.07 * Math.min(1.08, Math.max(0, root.reveal))
+      transformOrigin: Item.Center
+
+      Loader {
+        id: contentLoader
+        width: parent.width
+        height: parent.height
+        active: root.panel !== "" && root.panel !== "disabled"
+        sourceComponent: root.panel === "fastfetch" ? fastfetchComponent
+          : root.panel === "led" ? ledComponent
+          : root.panel === "git" ? gitComponent
+          : null
+      }
     }
 
     // Pin button shared by every panel.
@@ -235,6 +248,68 @@ PanelWindow {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.togglePin()
       }
+    }
+  }
+
+  // Concave cove fillets where the panel's top/bottom edges meet the right bar.
+  Canvas {
+    id: topFillet
+    x: root.width - root.hitWidth - width
+    y: card.y - root.cornerRadius
+    width: Math.max(0, Math.min(root.cornerRadius + 1,
+      root.panelWidth * Math.max(0, root.reveal)))
+    height: root.cornerRadius + 2
+    z: 4
+    visible: root.reveal > 0.001
+    onWidthChanged: requestPaint()
+    onPaint: {
+      var ctx = getContext("2d")
+      var R = root.cornerRadius
+      ctx.clearRect(0, 0, width, height)
+      if (width <= 0) return
+      ctx.save()
+      ctx.translate(width, 0)
+      ctx.scale(-1, 1)
+      ctx.fillStyle = root.bgColor
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, R + 2)
+      ctx.lineTo(R, R + 2)
+      ctx.lineTo(R, R)
+      ctx.arc(R, 0, R, Math.PI / 2, Math.PI, false)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+
+  Canvas {
+    id: bottomFillet
+    x: root.width - root.hitWidth - width
+    y: card.y + card.height - 2
+    width: Math.max(0, Math.min(root.cornerRadius + 1,
+      root.panelWidth * Math.max(0, root.reveal)))
+    height: root.cornerRadius + 2
+    z: 4
+    visible: root.reveal > 0.001
+    onWidthChanged: requestPaint()
+    onPaint: {
+      var ctx = getContext("2d")
+      var R = root.cornerRadius
+      ctx.clearRect(0, 0, width, height)
+      if (width <= 0) return
+      ctx.save()
+      ctx.translate(width, 0)
+      ctx.scale(-1, 1)
+      ctx.fillStyle = root.bgColor
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, R + 2)
+      ctx.arc(R, R + 2, R, Math.PI, Math.PI * 1.5, false)
+      ctx.lineTo(R, 0)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
     }
   }
 
