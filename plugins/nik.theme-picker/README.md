@@ -59,20 +59,25 @@ theme step logs to `~/.local/state/omarchy/wallpaper-set.log`.
 
 ```
 omarchy-wallpaper-set FILE
-  └─ aether --generate FILE
+  ├─ aether --generate FILE             (when installed)
+  ├─ matugen palette -> omarchy theme set (when matugen is installed)
+  └─ bundled Python/ffmpeg palette fallback -> omarchy theme set
 ```
 
-On Omarchy the picker hands the wallpaper to **Aether**, which extracts the
-palette and applies the native theme, so the bar, panels, terminals, borders
-and browser accents all match. Systems without Aether fall back to
-`omarchy theme bg set` plus the bundled `omarchy-wallpaper-theme` script (needs
-`matugen`, `jq`, `imagemagick`, and `omarchy-theme-refresh`).
+The picker hands the wallpaper to **Aether** when it is installed, which
+extracts a palette and applies the native theme so the bar, panels, terminals,
+borders and browser accents all match. If Aether is missing, the bundled
+`omarchy-wallpaper-theme` script checks for `matugen`; on a fresh Omarchy with
+neither tool it uses `wallpaper-palette-fallback.py` (ffmpeg samples the image,
+Python builds a complete `colors.toml`) and applies it through
+`omarchy theme set`, so the running shell recolours dynamically too.
 
 ## Requirements
 
 - Omarchy with `omarchy-shell`
-- `aether` (recommended; bundled fallback uses `matugen`, `jq`, `imagemagick`)
-- `ffmpeg` for video wallpapers' stills and `python3`
+- `ffmpeg` and `python3` (built-in palette fallback)
+- `imagemagick` (`magick`) for preview thumbnails and still frames
+- `aether` and/or `matugen` are optional quality upgrades, not required
 - The Material Symbols Rounded font for the picker icons
 
 ## Credits and license

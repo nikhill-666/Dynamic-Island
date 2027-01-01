@@ -317,6 +317,7 @@ PanelWindow {
     id: fastfetchComponent
     RightFastfetch {
       active: root.active && root.panelOpen
+      glitchEffects: root.glitchEffects
       fontFamily: root.fontFamily
       fg: root.fg
       accent: root.accent

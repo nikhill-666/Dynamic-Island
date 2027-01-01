@@ -1,17 +1,23 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 
-// Upper/lower right sidebar panel: animated teletype fastfetch readout.
+// Upper/lower right sidebar panel: animated teletype fastfetch readout with
+// scanlines, moving scan beam, corner brackets, periodic RGB glitches and
+// memory/disk LED gauges.
 Item {
   id: root
 
   property bool active: false
+  property bool glitchEffects: true
   property string fontFamily: Style.font.family
   property color fg: Commons.Color.popups.text
   property color accent: Commons.Color.accent
+  property color warning: Commons.Color.warning
+  property color urgent: Commons.Color.urgent
   property color muted: Util.alpha(Commons.Color.popups.text, 0.52)
 
   width: 244
@@ -22,6 +28,12 @@ Item {
   property bool cursorOn: true
   property double lastFetch: 0
   property string lastError: ""
+  property real memPct: 0
+  property real diskPct: 0
+  property string memLabel: "—"
+  property string diskLabel: "—"
+  property int glitchTrigger: 0
+  property real crtFlicker: 1
 
   readonly property string shownText: root.fullText.substring(0, root.typedChars)
   readonly property bool complete: root.fullText.length > 0
@@ -72,9 +84,24 @@ Item {
     var localip = Array.isArray(byType.LocalIp) && byType.LocalIp.length > 0
       ? byType.LocalIp[0] : null
 
+    var memTotal = Number(memory.total) || 0
+    var memUsed = Number(memory.used) || 0
+    root.memPct = memTotal > 0 ? Math.round(memUsed / memTotal * 100) : 0
+    root.memLabel = root.gib(memUsed) + " / " + root.gib(memTotal) + " GiB"
+    if (disk && disk.bytes) {
+      var dTotal = Number(disk.bytes.total) || 0
+      var dFree = Number(disk.bytes.free) || 0
+      var dUsed = Math.max(0, dTotal - dFree)
+      root.diskPct = dTotal > 0 ? Math.round(dUsed / dTotal * 100) : 0
+      root.diskLabel = root.gib(dUsed) + " / " + root.gib(dTotal) + " GiB"
+    } else {
+      root.diskPct = 0
+      root.diskLabel = "—"
+    }
+
     var lines = []
-    lines.push("MU/TH/UR // SYSTEM PROFILE")
-    lines.push("---------------------------")
+    lines.push(" MU/TH/UR // SYSTEM PROFILE")
+    lines.push(" ---------------------------")
     lines.push("  " + root.trim(String(title.userName || "user") + "@"
       + String(title.hostName || "localhost"), 28))
     lines.push("OS " + root.trim(String(os.prettyName || os.name || "Linux") + " "
@@ -85,33 +112,29 @@ Item {
       + String(wm.version || ""), 27))
     lines.push("HOST " + root.trim(String(host.family || host.name || "unknown"), 25))
     lines.push("CPU " + root.trim(String(cpu.cpu || "unknown"), 26))
-    var memTotal = Number(memory.total) || 0
-    var memUsed = Number(memory.used) || 0
-    lines.push("MEM " + root.gib(memUsed) + " / " + root.gib(memTotal) + " GiB ("
-      + (memTotal > 0 ? Math.round(memUsed / memTotal * 100) : 0) + "%)")
-    if (disk && disk.bytes) {
-      var dTotal = Number(disk.bytes.total) || 0
-      var dFree = Number(disk.bytes.free) || 0
-      lines.push("DISK " + root.gib(Math.max(0, dTotal - dFree)) + " / "
-        + root.gib(dTotal) + " GiB")
-    }
+    lines.push("MEM " + root.memLabel + " (" + root.memPct + "%)")
+    lines.push("DISK " + root.diskLabel + " (" + root.diskPct + "%)")
     if (localip) {
       lines.push("LAN " + root.trim(String(localip.ipv4 || "—")
         + (localip.name ? " (" + localip.name + ")" : ""), 25))
     }
     lines.push("PKGS " + String(packages.all || 0) + " · SH "
       + root.trim(String(shell.prettyName || shell.exePath || "sh").split("/").pop(), 12))
-    return lines.join("\n")
+    return lines.slice(0, 13).join("\n")
   }
 
   function fallback(reason) {
+    root.memPct = 0
+    root.diskPct = 0
+    root.memLabel = "—"
+    root.diskLabel = "—"
     return [
-      "MU/TH/UR // SYSTEM PROFILE",
-      "---------------------------",
-      "FASTFETCH UNAVAILABLE",
-      String(reason || ""),
+      " MU/TH/UR // SYSTEM PROFILE",
+      " ---------------------------",
+      " FASTFETCH UNAVAILABLE",
+      " " + String(reason || ""),
       "",
-      "Install fastfetch and reopen."
+      " Install fastfetch and reopen."
     ].join("\n")
   }
 
@@ -120,6 +143,7 @@ Item {
     root.typedChars = 0
     cursorTimer.restart()
     typeTimer.restart()
+    if (glitchTimer.running) glitchTimer.restart()
   }
 
   function refresh() {
@@ -134,10 +158,16 @@ Item {
       if (root.lastFetch === 0 || Date.now() - root.lastFetch > 30000) root.refresh()
       typeTimer.restart()
       cursorTimer.restart()
+      glitchTimer.restart()
+      flickerTimer.restart()
+      scanAnim.restart()
     } else {
       typeTimer.stop()
       cursorTimer.stop()
       holdTimer.stop()
+      glitchTimer.stop()
+      flickerTimer.stop()
+      scanAnim.stop()
     }
   }
 
@@ -154,6 +184,7 @@ Item {
         root.lastError = ""
         root.fullText = root.buildText(text)
         root.lastFetch = Date.now()
+        root.glitchTrigger++
         if (root.active) root.startTyping()
       }
     }
@@ -206,12 +237,46 @@ Item {
     }
   }
 
+  Timer {
+    id: glitchTimer
+    interval: 1450
+    repeat: true
+    running: false
+    onTriggered: {
+      if (!root.active) return
+      if (root.glitchEffects && Math.random() < (root.complete ? 0.6 : 0.9))
+        innerGlitch.burst(root.complete ? 0.32 : 0.5)
+    }
+  }
+
+  Timer {
+    id: flickerTimer
+    interval: 90
+    repeat: true
+    running: false
+    onTriggered: {
+      // Occasional subtle CRT brightness dip while the panel is open.
+      root.crtFlicker = Math.random() < 0.16 ? 0.86 + Math.random() * 0.1 : 1
+    }
+  }
+
+  SequentialAnimation {
+    id: scanAnim
+    loops: Animation.Infinite
+    running: false
+    NumberAnimation { target: scanBeam; property: "y"; from: 0; to: 180; duration: 2600; easing.type: Easing.InOutSine }
+    NumberAnimation { target: scanBeam; property: "opacity"; from: 0.16; to: 0.05; duration: 900 }
+    NumberAnimation { target: scanBeam; property: "opacity"; from: 0.05; to: 0.16; duration: 900 }
+  }
+
   Column {
     anchors.fill: parent
-    spacing: 8
+    spacing: 6
 
     Row {
+      id: headerRow
       width: parent.width
+      height: 16
       spacing: 6
 
       Rectangle {
@@ -220,49 +285,184 @@ Item {
         radius: 3
         anchors.verticalCenter: parent.verticalCenter
         color: root.active ? root.accent : root.muted
+        SequentialAnimation on opacity {
+          running: root.active
+          loops: Animation.Infinite
+          NumberAnimation { from: 1; to: 0.25; duration: 720; easing.type: Easing.InOutQuad }
+          NumberAnimation { from: 0.25; to: 1; duration: 720; easing.type: Easing.InOutQuad }
+        }
       }
       Text {
+        id: headerTitle
         textFormat: Text.PlainText
-        text: "FASTFETCH · LIVE"
-        color: root.muted
+        text: "FASTFETCH // SYSTEM TELEMETRY"
+        color: root.accent
         font.family: root.fontFamily
         font.pixelSize: Style.font.caption
         font.bold: true
-        font.letterSpacing: 1.1
+        font.letterSpacing: 1.0
+        elide: Text.ElideRight
+        width: Math.min(implicitWidth, 172)
+        anchors.verticalCenter: parent.verticalCenter
+      }
+      Text {
+        textFormat: Text.PlainText
+        text: "9600"
+        color: root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        anchors.verticalCenter: parent.verticalCenter
       }
     }
 
     Rectangle {
       width: parent.width
       height: 1
-      color: Util.alpha(root.fg, 0.10)
+      color: Util.alpha(root.fg, 0.12)
     }
 
     Item {
+      id: bodyArea
       width: parent.width
-      height: parent.height - 36
+      height: 180
 
-      Text {
+      GlitchFrame {
+        id: innerGlitch
         anchors.fill: parent
-        textFormat: Text.PlainText
-        text: root.shownText + (root.cursorOn || !root.complete ? "▌" : "")
-        color: root.fg
-        font.family: root.fontFamily
-        font.pixelSize: Style.font.caption
-        lineHeight: 1.22
-        wrapMode: Text.NoWrap
-        clip: true
-        verticalAlignment: Text.AlignTop
+        enabled: root.glitchEffects
+        active: root.active
+        triggerKey: root.glitchTrigger
+        ghostRed: "#ff3b5c"
+        ghostGreen: "#38ffd0"
+
+        Text {
+          id: bodyText
+          anchors.fill: parent
+          textFormat: Text.PlainText
+          text: root.shownText + ((root.cursorOn || !root.complete) ? "▌" : "")
+          color: root.fg
+          opacity: root.crtFlicker
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          lineHeight: 1.20
+          wrapMode: Text.NoWrap
+          clip: true
+          verticalAlignment: Text.AlignTop
+        }
+      }
+
+      // CRT scanlines.
+      Canvas {
+        id: scanlines
+        anchors.fill: parent
+        z: 2
+        opacity: 0.22
+        onPaint: {
+          var ctx = getContext("2d")
+          ctx.clearRect(0, 0, width, height)
+          ctx.fillStyle = "rgba(255,255,255,0.045)"
+          for (var y = 1; y < height; y += 3)
+            ctx.fillRect(0, y, width, 1)
+        }
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
       }
 
       Rectangle {
-        visible: root.complete
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 1
-        color: Util.alpha(root.fg, 0.06)
+        id: scanBeam
+        x: 0
+        y: 0
+        width: parent.width
+        height: 2
+        z: 3
+        color: root.accent
+        opacity: 0.16
       }
+
+      // Corner brackets.
+      Canvas {
+        anchors.fill: parent
+        z: 4
+        opacity: root.active ? 0.65 : 0.25
+        onPaint: {
+          var ctx = getContext("2d")
+          var L = 9
+          ctx.clearRect(0, 0, width, height)
+          ctx.strokeStyle = root.accent
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          // top-left
+          ctx.moveTo(0.5, L); ctx.lineTo(0.5, 0.5); ctx.lineTo(L, 0.5)
+          // top-right
+          ctx.moveTo(width - L, 0.5); ctx.lineTo(width - 0.5, 0.5); ctx.lineTo(width - 0.5, L)
+          // bottom-left
+          ctx.moveTo(0.5, height - L); ctx.lineTo(0.5, height - 0.5); ctx.lineTo(L, height - 0.5)
+          // bottom-right
+          ctx.moveTo(width - L, height - 0.5); ctx.lineTo(width - 0.5, height - 0.5); ctx.lineTo(width - 0.5, height - L)
+          ctx.stroke()
+        }
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+      }
+    }
+
+    component GaugeRow: Column {
+      id: gauge
+      property string label: ""
+      property string value: ""
+      property real pct: 0
+      width: parent ? parent.width : 244
+      spacing: 2
+
+      Item {
+        width: parent.width
+        height: 12
+        Text {
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: gauge.label
+          color: root.muted
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          font.bold: true
+          font.letterSpacing: 0.9
+        }
+        Text {
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: gauge.value
+          color: gauge.pct >= 85 ? root.urgent : (gauge.pct >= 65 ? root.warning : root.accent)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+      }
+
+      RightLedMeter {
+        width: parent.width
+        height: 8
+        value: gauge.pct
+        peakValue: gauge.pct
+        goodColor: root.accent
+        fairColor: root.warning
+        poorColor: root.urgent
+        textPrimary: root.fg
+        textMeta: root.muted
+      }
+    }
+
+    GaugeRow {
+      label: "MEMORY"
+      value: root.memLabel + "  " + root.memPct + "%"
+      pct: root.memPct
+    }
+
+    GaugeRow {
+      label: "DISK"
+      value: root.diskLabel + "  " + root.diskPct + "%"
+      pct: root.diskPct
     }
   }
 }

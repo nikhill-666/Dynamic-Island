@@ -18,6 +18,7 @@ set -euo pipefail
 THEME=nik.theme-picker-derived
 THEME_DIR="$HOME/.config/omarchy/themes/$THEME"
 OWNER_MARKER=".nik.theme-picker-theme"
+HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 file=${1:-}
 [[ -n $file ]] || { echo "Uso: omarchy-wallpaper-theme FILE" >&2; exit 1; }
@@ -46,6 +47,9 @@ case ${file,,} in
             ffmpeg -nostdin -loglevel error -y -i "$file" -frames:v 1 "$still" 2>/dev/null || true
         ;;
 esac
+if [[ ! -s $still ]]; then
+    ffmpeg -nostdin -loglevel error -y -i "$file" -frames:v 1 "$still" 2>/dev/null || true
+fi
 [[ -s $still ]] || magick "$file[0]" "$still" 2>/dev/null || true
 [[ -s $still ]] || { echo "omarchy-wallpaper-theme: no pude leer '$file'" >&2; exit 1; }
 
@@ -56,18 +60,19 @@ mode=dark
 # LC_ALL=C: con un locale con coma decimal, awk no compara "0,94" con 0.55.
 LC_ALL=C awk -v l="${lum:-0}" 'BEGIN { exit !(l > 0.55) }' && mode=light
 
-# El color dominante del fondo; si matugen no elige uno, la media de la imagen.
-src=$(matugen image "$still" --prefer saturation --json hex --mode "$mode" -q 2>/dev/null |
-    jq -r --arg m "$mode" '.colors.source_color[$m].color // empty' || true)
-if [[ -z ${src:-} ]]; then
-    src="#$(magick "$still" -resize 1x1\! -format "%[hex:u.p{0,0}]" info: 2>/dev/null | cut -c1-6)"
+# Derive the palette. Prefer matugen when installed; otherwise use the bundled
+# pure-Python fallback so a fresh Omarchy without matugen/Aether still recolours
+# the desktop (ffmpeg/magick sample the still, Python builds colors.toml).
+matugen_ok=0
+if command -v matugen >/dev/null 2>&1; then
+    src=$(matugen image "$still" --prefer saturation --json hex --mode "$mode" -q 2>/dev/null |
+        jq -r --arg m "$mode" '.colors.source_color[$m].color // empty' || true)
+    if [[ -n ${src:-} ]] && json=$(matugen color hex "$src" --json hex --mode "$mode" -q 2>/dev/null); then
+        matugen_ok=1
+    fi
 fi
-[[ $src =~ ^\#[0-9A-Fa-f]{6}$ ]] ||
-    { echo "omarchy-wallpaper-theme: no pude sacar un color de '$file'" >&2; exit 1; }
 
-json=$(matugen color hex "$src" --json hex --mode "$mode" -q 2>/dev/null) ||
-    { echo "omarchy-wallpaper-theme: matugen no pudo generar la paleta" >&2; exit 1; }
-
+if (( matugen_ok )); then
 c() { jq -r --arg m "$mode" --arg k "$1" '.colors[$k][$m].color' <<<"$json"; }
 b() { jq -r --arg m "$mode" --arg k "$1" '.base16[$k][$m].color' <<<"$json"; }
 strip() { local h=${1#\#}; printf '%s' "$h"; }
@@ -148,6 +153,12 @@ bright_magenta = "$bright_magenta"
 hyprland_active_border   = "rgb($(strip "$ac")) rgb($(strip "$fg")) rgb($(strip "$ac")) 45deg"
 hyprland_inactive_border = "rgba($(strip "$(c outline_variant)")99)"
 EOF
+else
+    PALETTE_SOURCE="$file" python3 "$HERE/wallpaper-palette-fallback.py" "$still" "$mode" >"$staged_colors" || {
+        echo "omarchy-wallpaper-theme: no pude generar la paleta" >&2
+        exit 1
+    }
+fi
 
 # Publicar solo lo que salió bien: la paleta se escribió en un temporal, y si
 # no llegó a completarse no se toca el tema. Cada pieza entra con un rename, así
