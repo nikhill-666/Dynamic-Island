@@ -174,6 +174,33 @@ def install_island_config(force=False):
     return True
 
 
+def enable_sidebar_toggles_once():
+    """One-time migration: earlier example configs shipped sidebarToggles=false.
+
+    The deploy script preserves existing config files, so a re-deploy would
+    otherwise leave the left toggle rail (DND, stay-awake, night light, ...)
+    hidden forever. Run once per home directory; later user choices are kept.
+    """
+    marker = os.path.join(HOME, ".local", "state", "omarchy", "dynamic-island", "sidebar-toggles-v2")
+    if os.path.exists(marker):
+        return False
+    os.makedirs(os.path.dirname(marker), exist_ok=True)
+    with open(marker, "w", encoding="utf-8") as f:
+        f.write("sidebarToggles default migrated\n")
+    path = os.path.join(OMARCHY, "dynamic-island.json")
+    if not os.path.isfile(path):
+        return False
+    cfg = load_json(path, None)
+    if cfg is None:
+        return False
+    if cfg.get("sidebarToggles") is False or "sidebarToggles" not in cfg:
+        backup(path)
+        cfg["sidebarToggles"] = True
+        save_json(path, cfg)
+        return True
+    return False
+
+
 def restart_shell():
     import subprocess
     for name in ("omarchy-restart-shell", "omarchy-refresh-shell"):
@@ -221,6 +248,8 @@ def main():
         print("Created ~/.config/omarchy/dynamic-island.json")
     else:
         print("Kept existing ~/.config/omarchy/dynamic-island.json")
+    if enable_sidebar_toggles_once():
+        print("Enabled sidebarToggles in ~/.config/omarchy/dynamic-island.json (one-time migration)")
     if patch_shell():
         print("Patched ~/.config/omarchy/shell.json")
     if install_keybind():
