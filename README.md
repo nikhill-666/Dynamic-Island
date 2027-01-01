@@ -11,6 +11,24 @@ It deploys onto a base Omarchy install, keeps your existing configuration backed
 - **Extensible** — every piece is a normal Omarchy plugin under `~/.config/omarchy/plugins/`. Add a bar chip, overlay, quick-view panel or right-sidebar option without touching the core; the MU/TH/UR launcher also auto-discovers local apps you publish under `~/.local/share/applications`.
 - **Themed end to end** — wallpaper picker powered by Aether, theme-aware pill/panels/dock, GlitchFrame/RGB ghost effects, and a bundled Dust Motes lock screen.
 
+## Screenshots
+
+**Top pill** — time, date and the compressed status row; click the pill to expand into chips, indicators, notifications, timer, OpenCode and settings.
+
+![Dynamic Island top pill](docs/screenshots/top-pill.png)
+
+**Media popout** — spinning vinyl artwork, track metadata, transport controls and stereo cava bars extending from the right sidebar.
+
+![Media popout with spinning vinyl and cava bars](docs/screenshots/media-popout.png)
+
+**Bottom dock** — workspaces, temperature, battery/RAM, click-cycling center modules, network sparkline/LAN, and lock button.
+
+![Dynamic Island bottom dock](docs/screenshots/bottom-dock.png)
+
+**MU/TH/UR app launcher** — circular wireframe launch matrix (`SUPER + ALT + M`) with Applications and Quick View channels, side telemetry terminals and archived/live previews.
+
+![MU/TH/UR app launcher](docs/screenshots/muthur-launcher.png)
+
 ## Requirements
 
 Base Omarchy already provides Hyprland, Quickshell, the `omarchy` CLI, PipeWire, NetworkManager, BlueZ and the stock bar widgets. Install or verify these packages so every chip and panel works:
