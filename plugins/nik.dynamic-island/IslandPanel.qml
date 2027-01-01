@@ -71,6 +71,9 @@ Item {
     sidebarToggles: true,
     glitchEffects: true,
     vpnWarning: true,
+    rightUpper: "fastfetch",
+    rightLower: "led",
+    gitRepo: "",
     opencodeFirstRunCheck: true,
     fontFamily: "",
   })
@@ -150,6 +153,9 @@ Item {
       sidebarToggles: next.sidebarToggles !== false,
       glitchEffects: next.glitchEffects !== false,
       vpnWarning: next.vpnWarning !== false,
+      rightUpper: next.rightUpper || "fastfetch",
+      rightLower: next.rightLower || "led",
+      gitRepo: next.gitRepo || "",
       opencodeFirstRunCheck: next.opencodeFirstRunCheck !== false,
       fontFamily: next.fontFamily || ""
     }
@@ -202,6 +208,11 @@ Item {
     }
     var offset = Number(parsed.topOffset)
     if (!isFinite(offset) || offset < 0 || offset > 48) offset = root.defaultConfig.topOffset
+    var rightChoices = ["disabled", "fastfetch", "led", "git"]
+    var rightUpper = String(parsed.rightUpper || root.defaultConfig.rightUpper)
+    if (rightChoices.indexOf(rightUpper) < 0) rightUpper = root.defaultConfig.rightUpper
+    var rightLower = String(parsed.rightLower || root.defaultConfig.rightLower)
+    if (rightChoices.indexOf(rightLower) < 0) rightLower = root.defaultConfig.rightLower
     root.config = {
       version: 1,
       clockWidget: String(parsed.clockWidget || root.defaultConfig.clockWidget),
@@ -226,6 +237,9 @@ Item {
       sidebarToggles: parsed.sidebarToggles !== false,
       glitchEffects: parsed.glitchEffects !== false,
       vpnWarning: parsed.vpnWarning !== false,
+      rightUpper: rightUpper,
+      rightLower: rightLower,
+      gitRepo: parsed.gitRepo === undefined || parsed.gitRepo === null ? "" : String(parsed.gitRepo),
       opencodeFirstRunCheck: parsed.opencodeFirstRunCheck !== false,
       fontFamily: parsed.fontFamily === undefined || parsed.fontFamily === null ? "" : String(parsed.fontFamily)
     }

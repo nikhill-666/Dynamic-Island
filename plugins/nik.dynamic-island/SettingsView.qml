@@ -28,6 +28,8 @@ Item {
   property bool sidebarTogglesOn: false
   property bool glitchEffectsOn: true
   property bool vpnWarningOn: true
+  property string rightUpperPanel: "fastfetch"
+  property string rightLowerPanel: "led"
   property string activeTab: "pill"
   property string fontFamily: Style.font.family
   property string selectedFont: ""
@@ -388,6 +390,76 @@ Item {
     }
   }
 
+  component ChoiceRow: Column {
+    id: row
+    property string label: ""
+    property string value: ""
+    signal chosen(string value)
+    width: parent ? parent.width : 688
+    spacing: 8
+
+    Text {
+      textFormat: Text.PlainText
+      text: row.label
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 1.1
+    }
+
+    Row {
+      width: parent.width
+      spacing: 8
+
+      Repeater {
+        model: [
+          { value: "disabled", label: "DISABLED" },
+          { value: "fastfetch", label: "FASTFETCH" },
+          { value: "led", label: "LED METERS" },
+          { value: "git", label: "GIT STATUS" }
+        ]
+        delegate: Rectangle {
+          id: choiceButton
+          required property var modelData
+          readonly property bool selected: row.value === choiceButton.modelData.value
+          width: (parent.width - 3 * parent.spacing) / 4
+          height: 34
+          radius: 9
+          color: choiceButton.selected
+            ? Util.alpha(root.accent, 0.18)
+            : (choiceArea.containsMouse ? Util.alpha(root.fg, 0.10) : Util.alpha(root.fg, 0.04))
+          border.width: 1
+          border.color: choiceButton.selected
+            ? Util.alpha(root.accent, 0.55)
+            : Util.alpha(root.fg, 0.10)
+          Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+          Text {
+            anchors.centerIn: parent
+            width: parent.width - 8
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            text: choiceButton.modelData.label
+            color: choiceButton.selected ? root.accent : root.fg
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            font.bold: choiceButton.selected
+            font.letterSpacing: 0.6
+            elide: Text.ElideRight
+          }
+
+          MouseArea {
+            id: choiceArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: row.chosen(String(choiceButton.modelData.value))
+          }
+        }
+      }
+    }
+  }
+
   component TabButton: Rectangle {
     id: tab
     property string label: ""
@@ -442,6 +514,11 @@ Item {
       onClicked: root.activeTab = "dock"
     }
     TabButton {
+      label: "SIDEBAR"
+      selected: root.activeTab === "sidebar"
+      onClicked: root.activeTab = "sidebar"
+    }
+    TabButton {
       label: "SHELL"
       selected: root.activeTab === "shell"
       onClicked: root.activeTab = "shell"
@@ -454,7 +531,99 @@ Item {
     width: parent.width
     height: root.activeTab === "shell" ? shellPluginsView.implicitHeight
       : root.activeTab === "dock" ? dockRow.implicitHeight
+      : root.activeTab === "sidebar" ? sidebarRow.implicitHeight
       : columnsRow.implicitHeight
+
+  Column {
+    id: sidebarRow
+    visible: root.activeTab === "sidebar"
+    width: parent.width
+    spacing: 10
+
+    Text {
+      textFormat: Text.PlainText
+      text: "RIGHT SIDEBAR"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 1.1
+    }
+
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      wrapMode: Text.WordWrap
+      text: "Choose what the upper and lower right-edge popouts show, or disable either. Hover the right edge to reveal; click the pin to keep one open."
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+
+    ChoiceRow {
+      label: "UPPER POPOUT"
+      value: root.rightUpperPanel
+      onChosen: function(value) { root.applyOption("rightUpper", value) }
+    }
+
+    ChoiceRow {
+      label: "LOWER POPOUT"
+      value: root.rightLowerPanel
+      onChosen: function(value) { root.applyOption("rightLower", value) }
+    }
+
+    Rectangle {
+      width: parent.width
+      height: 1
+      color: Util.alpha(root.fg, 0.10)
+      visible: root.dividersOn
+    }
+
+    Text {
+      textFormat: Text.PlainText
+      text: "WHAT EACH OPTION SHOWS"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.letterSpacing: 1.1
+    }
+
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      wrapMode: Text.WordWrap
+      text: "DISABLED · no hit strip or popout on that third of the right edge."
+      color: Util.alpha(root.fg, 0.72)
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      wrapMode: Text.WordWrap
+      text: "FASTFETCH · animated teletype system profile refreshed while open."
+      color: Util.alpha(root.fg, 0.72)
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      wrapMode: Text.WordWrap
+      text: "LED METERS · segmented upload/download meters with peak hold and auto-ranging scale."
+      color: Util.alpha(root.fg, 0.72)
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      wrapMode: Text.WordWrap
+      text: "GIT STATUS · Dynamic-Island repo branch/cleanliness/ahead-behind with PULL + DEPLOY (git pull --ff-only then scripts/deploy.sh --local). Auto-detects ~/Dynamic-Island or ~/Work/dynamic-island; set gitRepo in dynamic-island.json to override."
+      color: Util.alpha(root.fg, 0.72)
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+  }
 
   ShellPluginsView {
     id: shellPluginsView

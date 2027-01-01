@@ -97,6 +97,14 @@ PanelWindow {
   readonly property bool showSidebarToggles: !!(islandConfig && islandConfig.sidebarToggles === true)
   readonly property bool showGlitchEffects: !(islandConfig && islandConfig.glitchEffects === false)
   readonly property bool showVpnWarning: !(islandConfig && islandConfig.vpnWarning === false)
+  readonly property string rightUpperChoice: {
+    var v = islandConfig && islandConfig.rightUpper ? String(islandConfig.rightUpper) : "fastfetch"
+    return ["disabled", "fastfetch", "led", "git"].indexOf(v) >= 0 ? v : "fastfetch"
+  }
+  readonly property string rightLowerChoice: {
+    var v = islandConfig && islandConfig.rightLower ? String(islandConfig.rightLower) : "led"
+    return ["disabled", "fastfetch", "led", "git"].indexOf(v) >= 0 ? v : "led"
+  }
   readonly property bool showSystemIndicators: !win.showSidebarToggles
   onShowSystemIndicatorsChanged: if (!win.showSystemIndicators) win.indicatorHoverKey = ""
   property bool pillRevealed: false
@@ -749,6 +757,8 @@ PanelWindow {
       sidebarTogglesOn: win.showSidebarToggles
       glitchEffectsOn: win.showGlitchEffects
       vpnWarningOn: win.showVpnWarning
+      rightUpperPanel: win.rightUpperChoice
+      rightLowerPanel: win.rightLowerChoice
       saveOption: win.saveOption
       onCheckOpenCodeRequested: win.runOpenCodeCheck(false)
     }

@@ -39,6 +39,9 @@
   "sidebarToggles": true,
   "glitchEffects": true,
   "vpnWarning": true,
+  "rightUpper": "fastfetch",
+  "rightLower": "led",
+  "gitRepo": "",
   "opencodeFirstRunCheck": true,
   "fontFamily": ""
 }

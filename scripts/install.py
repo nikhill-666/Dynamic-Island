@@ -24,6 +24,7 @@ OVERLAY_PLUGINS = [
     "nik.bar-colors",
     "nik.timer",
     "nik.updates",
+    "nik.theme-picker",
 ]
 
 CHIP_IDS = [
@@ -276,6 +277,30 @@ def install_agent_sounds():
     return changed, clip_count
 
 
+def install_wallpapers():
+    """Create ~/Wallpapers and seed the 5 bundled starters when it is new/empty."""
+    src = os.path.join(REPO, "wallpapers")
+    dst = os.path.join(HOME, "Wallpapers")
+    existing = False
+    if os.path.isdir(dst):
+        try:
+            existing = any(not name.startswith(".") for name in os.listdir(dst))
+        except OSError:
+            existing = False
+    if existing:
+        return 0
+    os.makedirs(dst, exist_ok=True)
+    copied = 0
+    if os.path.isdir(src):
+        for name in sorted(os.listdir(src)):
+            s = os.path.join(src, name)
+            if not os.path.isfile(s) or name.startswith("."):
+                continue
+            shutil.copy2(s, os.path.join(dst, name))
+            copied += 1
+    return copied
+
+
 def install_island_config(force=False):
     path = os.path.join(OMARCHY, "dynamic-island.json")
     if os.path.exists(path) and not force:
@@ -370,6 +395,11 @@ def install_keybind():
             "\n-- Available updates quickview panel\n"
             'o.bind("SUPER + U", "Available updates", "omarchy-shell shell toggle nik.updates")\n'
         )
+    if "shell toggle nik.theme-picker" not in text:
+        additions.append(
+            "\n-- Wallpaper picker\n"
+            'o.bind("SUPER + P", "Wallpaper picker", "omarchy-shell shell toggle nik.theme-picker \'{}\'")\n'
+        )
     if not additions:
         return []
     backup(path)
@@ -380,6 +410,8 @@ def install_keybind():
         labels.append("SUPER + ALT + I bar toggle")
     if any("nik.updates" in block for block in additions):
         labels.append("SUPER + U updates panel")
+    if any("nik.theme-picker" in block for block in additions):
+        labels.append("SUPER + P wallpaper picker")
     return labels
 
 
@@ -396,6 +428,9 @@ def main():
         print("Created ~/.config/omarchy/dynamic-island.json")
     else:
         print("Kept existing ~/.config/omarchy/dynamic-island.json")
+    seeded = install_wallpapers()
+    if seeded:
+        print(f"Created ~/Wallpapers with {seeded} starter wallpapers")
     if enable_sidebar_toggles_once():
         print("Enabled sidebarToggles in ~/.config/omarchy/dynamic-island.json (one-time migration)")
     if enable_agent_indicator_once():

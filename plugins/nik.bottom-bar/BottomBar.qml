@@ -169,6 +169,9 @@ Item {
   property bool dockAutoCycle: false
   property bool sidebarToggles: false
   property bool glitchEffects: true
+  property string rightUpperPanel: "fastfetch"
+  property string rightLowerPanel: "led"
+  property string gitRepo: ""
 
   // ---- critical dock alerts ------------------------------------------------
   readonly property color alertRed: "#ff4444"
@@ -1039,10 +1042,18 @@ Item {
 
   onWorkspaceModeChanged: root.panelKey = ""
 
+  function rightPanelChoice(value, fallback) {
+    var v = String(value || "")
+    return ["disabled", "fastfetch", "led", "git"].indexOf(v) >= 0 ? v : fallback
+  }
+
   function parseIslandConfig(raw) {
     var data = null
     try { data = JSON.parse(String(raw || "")) } catch (e) { data = null }
     var obj = data && typeof data === "object" ? data : null
+    root.rightUpperPanel = root.rightPanelChoice(obj && obj.rightUpper, "fastfetch")
+    root.rightLowerPanel = root.rightPanelChoice(obj && obj.rightLower, "led")
+    root.gitRepo = obj && obj.gitRepo ? String(obj.gitRepo) : ""
     root.configuredFontFamily = obj && obj.fontFamily ? String(obj.fontFamily) : ""
     root.dockLocked = !!(obj && obj.bottomDockLocked === true)
     root.dockStocksOn = !(obj && obj.dockStocks === false)
@@ -1078,6 +1089,9 @@ Item {
       root.dockAutoCycle = false
       root.sidebarToggles = true
       root.glitchEffects = true
+      root.rightUpperPanel = "fastfetch"
+      root.rightLowerPanel = "led"
+      root.gitRepo = ""
       root.centerGroup = "stocks"
     }
     onFileChanged: reload()
@@ -3522,9 +3536,12 @@ Item {
     fontFamily: root.fontFamily
   }
 
-  // Upper-right sidebar placeholder ("1").
-  RightNet {
-    active: root.topInset > 0
+  // Upper-right sidebar panel (Settings → SIDEBAR).
+  RightPanel {
+    active: root.topInset > 0 && root.rightUpperPanel !== "disabled"
+    side: "upper"
+    panel: root.rightUpperPanel
+    gitRepo: root.gitRepo
     fontFamily: root.fontFamily
     glitchEffects: root.glitchEffects
   }
@@ -3556,9 +3573,12 @@ Item {
     onLaunchRequested: root.launchMediaApp()
   }
 
-  // Lower-right sidebar placeholder ("2").
-  RightHomelab {
-    active: root.topInset > 0
+  // Lower-right sidebar panel (Settings → SIDEBAR).
+  RightPanel {
+    active: root.topInset > 0 && root.rightLowerPanel !== "disabled"
+    side: "lower"
+    panel: root.rightLowerPanel
+    gitRepo: root.gitRepo
     fontFamily: root.fontFamily
     glitchEffects: root.glitchEffects
   }

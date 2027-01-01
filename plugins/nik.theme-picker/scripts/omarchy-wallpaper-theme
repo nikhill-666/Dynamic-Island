@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Deriva un tema de Omarchy de la paleta del wallpaper y lo aplica.
+#
+#   omarchy-wallpaper-theme FILE
+#
+# matugen saca los colores del fondo, se escriben como colors.toml de un tema
+# propio del plugin, y `omarchy theme set` renderiza con ellos todas las
+# plantillas de Omarchy (terminales, barras, bordes de Hyprland, btop, borde de
+# ventana...). El fondo no se toca: OMARCHY_THEME_SKIP_BACKGROUND lo deja como
+# está.
+#
+# El tema vive en su propio directorio, con un nombre que solo puede ser del
+# plugin, y solo se reescribe si lleva su marca: nunca se pisa un tema que el
+# usuario instaló o escribió.
+set -euo pipefail
+
+# QUIÉN ES EL DUEÑO
+THEME=nik.theme-picker-derived
+THEME_DIR="$HOME/.config/omarchy/themes/$THEME"
+OWNER_MARKER=".nik.theme-picker-theme"
+
+file=${1:-}
+[[ -n $file ]] || { echo "Uso: omarchy-wallpaper-theme FILE" >&2; exit 1; }
+[[ -f $file ]] || { echo "omarchy-wallpaper-theme: no existe '$file'" >&2; exit 1; }
+file=$(realpath "$file")
+
+# Solo se escribe un tema que no existe (se crea) o que el plugin creó antes.
+# Cualquier otra cosa en esa ruta es del usuario y se deja en paz.
+if [[ -e $THEME_DIR && ! -f $THEME_DIR/$OWNER_MARKER ]]; then
+    echo "omarchy-wallpaper-theme: $THEME_DIR no lo creó este plugin; no lo toco" >&2
+    exit 1
+fi
+mkdir -p "$THEME_DIR/backgrounds"
+printf '%s\n' "Generado por nik.theme-picker. Bórralo para que el plugin deje de usar esta carpeta." >"$THEME_DIR/$OWNER_MARKER"
+
+# Un fotograma quieto del fondo: matugen no lee vídeos, y a un GIF/WebP
+# animado le basta su primer fotograma. Uno nuevo por invocación: un caché
+# con nombre fijo se quedaría con el fondo anterior.
+still=$(mktemp --suffix=.png)
+staged_colors=$(mktemp)
+staged_preview=$(mktemp --suffix=.png)
+trap 'rm -f "$still" "$staged_colors" "$staged_preview"' EXIT
+case ${file,,} in
+    *.mp4 | *.webm | *.mkv | *.mov | *.m4v | *.avi)
+        ffmpeg -nostdin -loglevel error -y -ss 1 -i "$file" -frames:v 1 "$still" 2>/dev/null ||
+            ffmpeg -nostdin -loglevel error -y -i "$file" -frames:v 1 "$still" 2>/dev/null || true
+        ;;
+esac
+[[ -s $still ]] || magick "$file[0]" "$still" 2>/dev/null || true
+[[ -s $still ]] || { echo "omarchy-wallpaper-theme: no pude leer '$file'" >&2; exit 1; }
+
+# Claro u oscuro según el brillo medio del fondo. Sin el alfa: una imagen con
+# transparencia mide en premultiplicado y saldría mucho más clara de lo que es.
+lum=$(magick "$still" -alpha remove -colorspace Gray -format "%[fx:mean]" info: 2>/dev/null || echo 0)
+mode=dark
+# LC_ALL=C: con un locale con coma decimal, awk no compara "0,94" con 0.55.
+LC_ALL=C awk -v l="${lum:-0}" 'BEGIN { exit !(l > 0.55) }' && mode=light
+
+# El color dominante del fondo; si matugen no elige uno, la media de la imagen.
+src=$(matugen image "$still" --prefer saturation --json hex --mode "$mode" -q 2>/dev/null |
+    jq -r --arg m "$mode" '.colors.source_color[$m].color // empty' || true)
+if [[ -z ${src:-} ]]; then
+    src="#$(magick "$still" -resize 1x1\! -format "%[hex:u.p{0,0}]" info: 2>/dev/null | cut -c1-6)"
+fi
+[[ $src =~ ^\#[0-9A-Fa-f]{6}$ ]] ||
+    { echo "omarchy-wallpaper-theme: no pude sacar un color de '$file'" >&2; exit 1; }
+
+json=$(matugen color hex "$src" --json hex --mode "$mode" -q 2>/dev/null) ||
+    { echo "omarchy-wallpaper-theme: matugen no pudo generar la paleta" >&2; exit 1; }
+
+c() { jq -r --arg m "$mode" --arg k "$1" '.colors[$k][$m].color' <<<"$json"; }
+b() { jq -r --arg m "$mode" --arg k "$1" '.base16[$k][$m].color' <<<"$json"; }
+strip() { local h=${1#\#}; printf '%s' "$h"; }
+
+# Mix two #rrggbb colours: $1 toward $2 by $3 (0-100 percent).
+mix() {
+  python3 - "$1" "$2" "$3" <<'PYM'
+import sys
+a,b,p=sys.argv[1].lstrip('#'),sys.argv[2].lstrip('#'),float(sys.argv[3])/100.0
+def ch(s,i): return int(s[i:i+2],16)
+r=round(ch(a,0)*(1-p)+ch(b,0)*p); g=round(ch(a,2)*(1-p)+ch(b,2)*p); bl=round(ch(a,4)*(1-p)+ch(b,4)*p)
+print('#%02x%02x%02x'%(r,g,bl))
+PYM
+}
+
+# Base roles
+bg=$(c background); fg=$(c on_surface); mu=$(c outline); ac=$(c primary); sel=$(c surface_container_highest)
+red_c=$(b base08); orange_c=$(b base09); yellow_c=$(b base0a); green_c=$(b base0b)
+cyan_c=$(b base0c); blue_c=$(b base0d); magenta_c=$(b base0e); brown_c=$(b base0f)
+
+# Derived shades (match omarchy-theme-color's auto-derive logic so the theme is
+# self-contained and every consumer sees a complete Omarchy palette).
+dark_bg=$(mix "$bg" "#000000" 25)
+darker_bg=$(mix "$bg" "#000000" 50)
+lighter_bg=$(c surface_container)
+dark_fg=$(c on_surface_variant)
+light_fg=$(c on_surface)
+bright_fg="$fg"
+bright_red=$(mix "$red_c" "#ffffff" 20)
+bright_yellow=$(mix "$yellow_c" "#ffffff" 20)
+bright_green=$(mix "$green_c" "#ffffff" 20)
+bright_cyan=$(mix "$cyan_c" "#ffffff" 20)
+bright_blue=$(mix "$blue_c" "#ffffff" 20)
+bright_magenta=$(mix "$magenta_c" "#ffffff" 20)
+
+# Los papeles M3 van a los nombres de Omarchy; la rampa ANSI viene de base16.
+# Se escriben también las variantes derivadas para que el tema sea autónomo
+# (no dependa de que cada consumidor derive lo que falta).
+cat >"$staged_colors" <<EOF
+# Generado por omarchy-wallpaper-theme desde:
+# $file
+mode = "$mode"
+
+background            = "$bg"
+foreground            = "$fg"
+muted                 = "$mu"
+accent                = "$ac"
+selection             = "$sel"
+
+dark_background       = "$dark_bg"
+darker_background     = "$darker_bg"
+lighter_background    = "$lighter_bg"
+
+dark_foreground       = "$dark_fg"
+light_foreground      = "$light_fg"
+bright_foreground     = "$bright_fg"
+
+selection_background  = "$sel"
+selection_foreground  = "$bright_fg"
+cursor                = "$bright_fg"
+
+red            = "$red_c"
+orange         = "$orange_c"
+yellow         = "$yellow_c"
+green          = "$green_c"
+cyan           = "$cyan_c"
+blue           = "$blue_c"
+magenta        = "$magenta_c"
+brown          = "$brown_c"
+
+bright_red     = "$bright_red"
+bright_yellow  = "$bright_yellow"
+bright_green   = "$bright_green"
+bright_cyan    = "$bright_cyan"
+bright_blue    = "$bright_blue"
+bright_magenta = "$bright_magenta"
+
+hyprland_active_border   = "rgb($(strip "$ac")) rgb($(strip "$fg")) rgb($(strip "$ac")) 45deg"
+hyprland_inactive_border = "rgba($(strip "$(c outline_variant)")99)"
+EOF
+
+# Publicar solo lo que salió bien: la paleta se escribió en un temporal, y si
+# no llegó a completarse no se toca el tema. Cada pieza entra con un rename, así
+# que nadie lee un colors.toml a medias.
+[[ -s $staged_colors ]] || { echo "omarchy-wallpaper-theme: paleta vacía; no toco el tema" >&2; exit 1; }
+mv -f "$staged_colors" "$THEME_DIR/colors.toml"
+
+# El tema lleva el fondo del que salió, enlazado en vez de copiado: aplicarlo
+# a mano en el selector no cambia el wallpaper ni deja al tema sin fondo (sin
+# uno, Omarchy dibujaría su sello). El nombre conserva la extensión, que es lo
+# que distingue un vídeo de una imagen.
+rm -f "$THEME_DIR"/backgrounds/*
+ln -sfn "$file" "$THEME_DIR/backgrounds/wallpaper.${file##*.}"
+
+# La miniatura del selector, también en dos pasos.
+if magick "$still" -resize 800x -quality 85 "$staged_preview" 2>/dev/null; then
+    mv -f "$staged_preview" "$THEME_DIR/preview.png"
+fi
+
+# El tema sin tocar el fondo: el wallpaper ya lo puso quien nos llamó.
+OMARCHY_THEME_SKIP_BACKGROUND=1 omarchy theme set "$THEME" </dev/null >/dev/null 2>&1 || true

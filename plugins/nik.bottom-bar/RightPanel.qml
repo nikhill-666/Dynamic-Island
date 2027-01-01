@@ -4,20 +4,25 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 
-// Upper-right sidebar placeholder ("1"). Replace with your own DNS / network
-// panel. Replace the placeholder with your own DNS / network widgets.
+// Configurable right-edge sidebar panel (upper or lower third).
+// `panel` selects: "disabled" | "fastfetch" | "led" | "git".
+// Hover the right portal strip to reveal; click the pin to keep it open.
 PanelWindow {
   id: root
 
   property bool active: true
+  property string side: "upper"          // "upper" | "lower"
+  property string panel: "fastfetch"     // disabled | fastfetch | led | git
+  property string gitRepo: ""
   property string fontFamily: Style.font.family
   property bool glitchEffects: true
 
+  readonly property bool lower: root.side === "lower"
   readonly property int hitWidth: 10
   readonly property int panelWidth: 268
   readonly property int panelHeight: 300
-  readonly property int stackGap: 8
   readonly property int mediaPanelHeight: 140
+  readonly property int stackGap: 8
   readonly property int cornerRadius: 10
   readonly property int overshootMargin: 36
   readonly property color bgColor: "#000000"
@@ -25,8 +30,11 @@ PanelWindow {
   readonly property color accent: Commons.Color.accent
   readonly property color muted: Util.alpha(Commons.Color.popups.text, 0.52)
 
-  readonly property real hitY: 0
+  readonly property real hitY: root.lower ? root.height * 2 / 3 : 0
   readonly property real hitHeight: root.height / 3
+  readonly property real cardTop: root.lower
+    ? Math.round(root.height / 2 + root.mediaPanelHeight / 2 + root.stackGap)
+    : 16
 
   property bool panelOpen: false
   property bool pinned: false
@@ -37,10 +45,10 @@ PanelWindow {
   anchors.right: true
   implicitWidth: root.hitWidth + root.panelWidth + root.overshootMargin
   color: "transparent"
-  visible: root.active
+  visible: root.active && root.panel !== "disabled"
   exclusionMode: ExclusionMode.Ignore
   exclusiveZone: 0
-  WlrLayershell.namespace: "nik.bottom-bar.right-net"
+  WlrLayershell.namespace: "nik.bottom-bar.right-" + root.side
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -100,6 +108,14 @@ PanelWindow {
     }
   }
 
+  onPanelChanged: {
+    if (root.panel === "disabled") {
+      root.panelOpen = false
+      root.pinned = false
+      root.reveal = 0
+    }
+  }
+
   Timer {
     id: openTimer
     interval: 110
@@ -150,55 +166,81 @@ PanelWindow {
 
     HoverHandler { id: cardHover }
 
-    Item {
-      id: contentColumn
+    Loader {
+      id: contentLoader
       x: 12
-      y: 0
+      y: 12
       width: root.panelWidth - 24
-      height: parent.height
+      height: root.panelHeight - 24
+      active: root.panel !== "" && root.panel !== "disabled"
+      sourceComponent: root.panel === "fastfetch" ? fastfetchComponent
+        : root.panel === "led" ? ledComponent
+        : root.panel === "git" ? gitComponent
+        : null
+    }
+
+    // Pin button shared by every panel.
+    Rectangle {
+      z: 10
+      anchors.right: parent.right
+      anchors.top: parent.top
+      anchors.margins: 8
+      width: 18
+      height: 18
+      radius: 9
+      color: root.pinned ? Util.alpha(root.accent, 0.16) : "transparent"
+      border.width: 1
+      border.color: root.pinned ? Util.alpha(root.accent, 0.45) : Util.alpha(root.fg, 0.12)
 
       Text {
-        id: bigNumber
         anchors.centerIn: parent
         textFormat: Text.PlainText
-        text: "1"
-        color: root.accent
+        text: "󰐃"
+        color: root.pinned ? root.accent : root.muted
         font.family: root.fontFamily
-        font.pixelSize: 180
-        font.bold: true
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+        font.pixelSize: Style.font.bodySmall
       }
 
-      Rectangle {
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 8
-        width: 18
-        height: 18
-        radius: 9
-        color: root.pinned ? Util.alpha(root.accent, 0.16) : "transparent"
-        border.width: 1
-        border.color: root.pinned ? Util.alpha(root.accent, 0.45) : Util.alpha(root.fg, 0.12)
-
-        Text {
-          anchors.centerIn: parent
-          textFormat: Text.PlainText
-          text: "󰐃"
-          color: root.pinned ? root.accent : root.muted
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-        }
-
-        MouseArea {
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.togglePin()
-        }
+      MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.togglePin()
       }
     }
   }
 
-  readonly property int cardTop: 16
+  Component {
+    id: fastfetchComponent
+    RightFastfetch {
+      active: root.active && root.panelOpen
+      fontFamily: root.fontFamily
+      fg: root.fg
+      accent: root.accent
+      muted: root.muted
+    }
+  }
+
+  Component {
+    id: ledComponent
+    RightLed {
+      active: root.active && root.panelOpen
+      fontFamily: root.fontFamily
+      fg: root.fg
+      accent: root.accent
+      muted: root.muted
+    }
+  }
+
+  Component {
+    id: gitComponent
+    RightGit {
+      active: root.active && root.panelOpen
+      gitRepo: root.gitRepo
+      fontFamily: root.fontFamily
+      fg: root.fg
+      accent: root.accent
+      muted: root.muted
+    }
+  }
 }

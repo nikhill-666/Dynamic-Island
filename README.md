@@ -17,6 +17,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 - Audio
 - Notifications
 - **Available updates quickview** (`nik.updates`, `SUPER + U`): read-only Arch repo + AUR update list, with optional Update all through `omarchy-update`
+- **Wallpaper picker** (`nik.theme-picker`, `SUPER + P`): swatch-deck selector reading `~/Wallpapers` (deploy seeds 5 starter wallpapers)
 - Settings panel (pill + dock options, font, screen scale, flashing VPN warning toggle)
 - **OpenCode / Big Pickle stats panel** (`OC` button): today + 7-day token/step/activity/model stats from `opencode stats --json`, free model quick-switch, launch button, and a setup check with fix commands
 - First-install OpenCode check on first pill expansion (desktop notification + dismissible in-pill alert; re-checkable from Settings)
@@ -27,8 +28,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 - Click-cycling center modules (sys, weather, dust motes, cava visualizer)
 - Media widget/popout (kept)
 - Left sidebar toggle popout and timer bump
-- **Right upper panel:** big number `1` (placeholder for your own DNS/network panel)
-- **Right lower panel:** big number `2` (placeholder for your own infra panel)
+- **Configurable right sidebar popouts** (Settings → **SIDEBAR**): choose **Disabled**, **Fastfetch** (animated teletype system profile), **LED Meters** (animated segmented upload/download meters), or **Git Status** (Dynamic Island repo status with **PULL + DEPLOY**) for the upper and lower panels independently
 
 ### Bundled plugins
 `plugins/` contains everything the island needs on base Omarchy:
@@ -49,6 +49,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 | `io.github.gedankenn.omaweather` | Weather bar chip (MIT, by Gedankenn) |
 | `nik.updates` | Available updates quickview panel (`SUPER + U`) + updates badge count |
 | `nik.agent` | Animated OpenCode agent state shown beside the clock in the pill |
+| `nik.theme-picker` | Wallpaper swatch-deck selector (`SUPER + P`); GPL-3.0-or-later fork of omak4rd |
 | `remco.wireguard` | WireGuard status widget (MIT, by Remco) |
 
 ## Intentionally left out
@@ -99,8 +100,10 @@ curl -fsSL https://opencode.ai/v2/install | bash
 | `pw-play` (PipeWire) | MU/TH/UR about-screen sounds and dock alert sound |
 | `pacman-contrib` (`checkupdates`) | Repository updates listed by `nik.updates` |
 | `yay` (optional) | AUR updates listed by `nik.updates` |
-| `fastfetch` | System profile shown on the MU/TH/UR about screen |
+| `fastfetch` | System profile shown on the MU/TH/UR about screen and Fastfetch right panel |
+| `aether` (recommended), `matugen`, `jq`, `imagemagick` | Wallpaper picker theme derivation (Aether is Omarchy's own tool; matugen chain is the fallback) |
 | `hyprctl` (Hyprland) | OpenCode agent focus detection for attention cues |
+| `git` | Git Status right panel (pull/deploy) |
 | `python3`, `jq`, `curl` | Weather/calendar helpers and `bar-toggle.sh` |
 | `rsync`, `openssh` | Deploying over SSH |
 | `opencode` (v2) | Free Big Pickle model, local stats panel and setup check |
@@ -121,13 +124,13 @@ The MU/TH/UR display uses your configured Omarchy font (`Style.font.family`); no
 ./scripts/deploy.sh user@host
 ```
 
-Add `--force-config` to overwrite an existing `~/.config/omarchy/dynamic-island.json`; by default it is preserved. Existing `shell.json`, `bindings.lua` and `dynamic-island.json` are backed up with timestamps before changes.
+Add `--force-config` to overwrite an existing `~/.config/omarchy/dynamic-island.json`; by default it is preserved. Existing `shell.json`, `bindings.lua` and `dynamic-island.json` are backed up with timestamps before changes. If `~/Wallpapers` is missing or empty, deploy creates it and copies the 5 bundled starter wallpapers from `wallpapers/`.
 
 The deploy script:
 1. Copies all plugins into `~/.config/omarchy/plugins/`
 2. Writes `~/.config/omarchy/dynamic-island.json` if absent
 3. Patches `~/.config/omarchy/shell.json` to select `nik.dynamic-island` as `bar.id`, enable the companion plugins, and wire the bar widgets into `bar.layout`
-4. Adds `SUPER + ALT + I` (pill/stock bar toggle) and `SUPER + U` (available updates panel) to `~/.config/hypr/bindings.lua` (if present)
+4. Adds `SUPER + ALT + I` (pill/stock bar toggle), `SUPER + U` (available updates panel) and `SUPER + P` (wallpaper picker) to `~/.config/hypr/bindings.lua` (if present)
 5. Installs the `dynamic-island` skill into `~/.config/opencode/skills/dynamic-island/`
 6. Installs the `agent-sounds` OpenCode plugin to `~/.config/opencode/plugins/agent-sounds/`, its TTS clips to `~/.config/opencode/sounds/`, registers it in `opencode.json`, and sets `attention.notifications/sound` off in `cli.json`
 7. Restarts the Omarchy shell
@@ -146,6 +149,27 @@ The `OC` button in the expanded pill opens local stats (today + 7-day tokens, pr
 ### OpenCode pill animation and attention cues
 
 `nik.agent` is added to the default `indicators` list and wired into the bar layout so the pill shows a live OpenCode mark beside the clock when an agent run is active: an infinity-trace comet while working, a pulsing red ring with `?` or `!` when waiting for an answer/permission, and hidden when idle. The bundled `agent-sounds` OpenCode plugin writes `~/.local/state/opencode/agent-state.json`, suppresses OpenCode's own duplicate attention sounds/notifications, and plays bundled spoken clips (51 WAVs across `done`, `question`, `permission`, `error`) plus desktop toasts. Right-click the pill indicator to toggle voice cues or test them.
+
+## Wallpaper picker (`SUPER + P`)
+
+`SUPER + P` toggles the bundled `nik.theme-picker` swatch-deck picker pointed at `~/Wallpapers` (change it in the picker's gear settings). The deploy script seeds `~/Wallpapers` with 5 starter wallpapers when the folder is new or empty:
+
+`wallhaven-vp2w7m.png`, `wallhaven-x62ovv.jpg`, `wallhaven-x6pd8z.jpg`, `wallhaven-xekydd.jpg`, `wallhaven-yq9o8l.jpg`
+
+Choosing a card sets the wallpaper via Aether (or the bundled matugen fallback) and recolours the desktop from its palette. It also includes Local, Favourites and Wallhaven sources.
+
+## Right sidebar panels (Settings → SIDEBAR)
+
+Settings has a **SIDEBAR** tab with **UPPER POPOUT** and **LOWER POPOUT** choices, stored as `rightUpper` and `rightLower` in `dynamic-island.json`:
+
+| Choice | What it does |
+| --- | --- |
+| `disabled` | No hit strip or popout on that third of the right edge |
+| `fastfetch` | Animated teletype fastfetch system profile, refreshed while open |
+| `led` | Segmented LED upload/download meters from `/proc/net/dev` with peak hold and auto-ranging |
+| `git` | Status of the Dynamic-Island git repo (branch, clean/dirty, ahead/behind, changed files) with a **PULL + DEPLOY** button running `git pull --ff-only` then `scripts/deploy.sh --local` |
+
+Defaults are upper `fastfetch`, lower `led`. The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynamic-island` and common alternatives; set `gitRepo` in `dynamic-island.json` to override. Hover the right edge to reveal a panel; click the pin to keep it open.
 
 ## Available updates quickview (`SUPER + U`)
 
@@ -166,7 +190,7 @@ Create a NetworkManager WireGuard profile on the new machine (e.g. `nmcli connec
 ## Customizing
 - Island config (hot-reloads on save): `~/.config/omarchy/dynamic-island.json` — template in `config/dynamic-island.example.json` (left toggle rail is on by default via `sidebarToggles: true`; its bell toggles Do Not Disturb)
 - Bar layout / enabled plugins: `~/.config/omarchy/shell.json`
-- Right sidebar placeholders: `plugins/nik.bottom-bar/RightNet.qml` (`1`) and `plugins/nik.bottom-bar/RightHomelab.qml` (`2`)
+- Right sidebar popouts: Settings → **SIDEBAR** (`rightUpper` / `rightLower` in `dynamic-island.json`), or `gitRepo` for the Git Status panel
 - Wi-Fi / internet latency panel: `plugins/nik.dynamic-island/NetworkView.qml` (probes `1.1.1.1` by default; no homelab hosts)
 - Flashing VPN warning in the collapsed pill: Settings → **FLASHING VPN WARNING** (stored as `vpnWarning` in `dynamic-island.json`; the expanded status strip keeps the VPN toggle)
 - MU/TH/UR sounds: bundled original synthesized WAVs in `plugins/nik.dynamic-island/sounds/`; replace files or set `soundEnabled: false` in `AboutPanel.qml`
