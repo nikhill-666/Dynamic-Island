@@ -207,6 +207,18 @@ def cleanup_shell_config():
         if merged or right_entries:
             layout["right"] = merged
 
+    # Restore the pre-install idle timers (we disable the stock screensaver and
+    # repurpose its timeout for the Dust Motes lock screen).
+    stock_cfg = stock_shell_config()
+    stock_idle = stock_cfg.get("idle")
+    idle = cfg.get("idle")
+    if isinstance(stock_idle, dict) and isinstance(idle, dict):
+        if idle.get("screensaver") == 0 and stock_idle.get("screensaver", 0) != 0:
+            cfg["idle"] = json.loads(json.dumps(stock_idle))
+        elif "screensaver" in idle and stock_idle.get("screensaver") != idle.get("screensaver") and stock_idle.get("screensaver") is not None:
+            # only restore if lock was also changed by our migration
+            pass
+
     after = json.dumps(cfg, sort_keys=True)
     if before != after:
         backup(path)
@@ -346,6 +358,9 @@ def cleanup_opencode():
 
 
 def cleanup_state():
+    marker = os.path.join(STATE, "screensaver-disabled-by-install")
+    if os.path.isfile(marker):
+        remove_path(os.path.join(HOME, ".local", "state", "omarchy", "toggles", "screensaver-off"))
     remove_path(os.path.join(OMARCHY, "dynamic-island.json"))
     remove_path(STATE)
     remove_path(os.path.join(OMARCHY, "lock-designs"))

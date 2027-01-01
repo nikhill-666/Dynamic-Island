@@ -177,6 +177,44 @@ def patch_shell():
         center_end.insert(0, {"id": "io.github.gedankenn.omaweather"})
         changed = True
 
+    # Dust Motes is the lock screen design; make it act as the idle screen by
+    # disabling Omarchy's separate ttfx text screensaver and using its timeout
+    # for the lock screen instead.
+    idle = cfg.get("idle")
+    if not isinstance(idle, dict):
+        idle = {}
+        cfg["idle"] = idle
+    try:
+        ss = int(idle.get("screensaver", 150))
+    except (TypeError, ValueError):
+        ss = 150
+    try:
+        lk = int(idle.get("lock", 300))
+    except (TypeError, ValueError):
+        lk = 300
+    if ss > 0:
+        if lk <= 0 or lk > ss:
+            lk = ss
+        idle["lock"] = lk
+        idle["screensaver"] = 0
+        changed = True
+    elif "screensaver" not in idle:
+        idle["screensaver"] = 0
+        changed = True
+    toggle_dir = os.path.join(HOME, ".local", "state", "omarchy", "toggles")
+    screensaver_off = os.path.join(toggle_dir, "screensaver-off")
+    marker = os.path.join(HOME, ".local", "state", "omarchy", "dynamic-island",
+                          "screensaver-disabled-by-install")
+    if not os.path.exists(screensaver_off):
+        os.makedirs(toggle_dir, exist_ok=True)
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        if not os.path.exists(marker):
+            with open(marker, "w", encoding="utf-8") as f:
+                f.write("stock omarchy-screensaver disabled by Dynamic Island deploy\n")
+        with open(screensaver_off, "a", encoding="utf-8"):
+            pass
+        changed = True
+
     # Keep a MU/TH/UR switch chip on the stock Omarchy bar so the Dynamic
     # Island pill is always one click away after toggling to the stock bar.
     left = section("left")
@@ -582,7 +620,7 @@ def main():
         print("Installed dynamic-island OpenCode skill")
     lock_copied, lock_settings = install_lock_screen()
     if lock_copied or lock_settings:
-        print("Configured Dust Motes lock screen (nik.lock-designs)")
+        print("Configured Dust Motes lock screen (nik.lock-designs) and idle screensaver")
     sounds_changed, clips = install_agent_sounds()
     if sounds_changed:
         print(f"Installed agent-sounds OpenCode plugin and {clips} clips")

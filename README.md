@@ -168,8 +168,8 @@ Choosing a card sets the wallpaper and recolours the desktop from its palette th
 The deploy script bundles and activates `nik.lock-designs`, a clone of Omarchy's `omarchy.lock` service, and disables the stock lock so only one lock service runs. It syncs the bundled designs into `~/.config/omarchy/lock-designs/` and selects **Dust Motes** (`my-dustmotes`) with the theme font in `~/.config/omarchy/lock-designs/settings.json`.
 
 How it is wired:
-- Omarchy's idle service runs `omarchy-system-lock` when `idle.lock` seconds pass (fresh default 300s). That calls `omarchy-shell lock lock`, which `nik.lock-designs` answers.
-- The stock `omarchy-screensaver` (ttfx branding text) is separate and still uses `idle.screensaver`; Dust Motes is the lock screen itself.
+- Omarchy's idle service runs `omarchy-system-lock` after the idle timeout. Deploy **disables the stock ttfx text screensaver** (`screensaver-off` toggle, `idle.screensaver = 0`) and reuses the old screensaver timeout for `idle.lock` (fresh default 150s; existing settings keep the shorter timeout), so Dust Motes appears as the idle screensaver/lock screen.
+- `omarchy-system-lock` calls `omarchy-shell lock lock`, which `nik.lock-designs` answers.
 - Password authentication uses `/etc/pam.d/omarchy-lock-password`. Fingerprint unlock only activates when `/etc/pam.d/omarchy-lock-fingerprint` exists **and** `fprintd-list` shows an enrolled print; on machines with no fingerprint reader, Dust Motes shows the password field directly. Deploy checks the password PAM file and runs `omarchy-apply-lock` if it is missing.
 - Open the design picker with `omarchy-shell lock explore`; switch designs/status with `omarchy-shell lock designs`, `omarchy-shell lock setDesign my-dustmotes`, `omarchy-shell lock status`.
 
@@ -210,7 +210,7 @@ Open the pill **Settings → SHELL** tab and click **UNINSTALL COMPLETELY** (cli
 ./scripts/uninstall.sh          # asks for confirmation
 ./scripts/uninstall.sh --yes    # non-interactive
 ```
-The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs` and `nik.theme-picker`), restores the stock Omarchy bar layout (including the stock clock/network/power widgets and OSD/notifications) and re-enables the stock `omarchy.lock`, strips the Dynamic Island keybindings, removes `dynamic-island.json`, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (any custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
+The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs` and `nik.theme-picker`), restores the stock Omarchy bar layout (including the stock clock/network/power widgets and OSD/notifications), re-enables the stock `omarchy.lock`, restores the original idle timers and stock screensaver toggle, strips the Dynamic Island keybindings, removes `dynamic-island.json`, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (any custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
 
 ## WireGuard remote assistance
 Create a NetworkManager WireGuard profile on the new machine (e.g. `nmcli connection import type wireguard file /path/to/tunnel.conf`) or a `wg-quick` profile in `/etc/wireguard/`. The pill's network/VPN indicator and `remco.wireguard` read NetworkManager state, so no provider-specific client is needed.
