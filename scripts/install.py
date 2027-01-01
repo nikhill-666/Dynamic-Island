@@ -25,6 +25,7 @@ OVERLAY_PLUGINS = [
     "nik.timer",
     "nik.updates",
     "nik.theme-picker",
+    "nik.lock-designs",
 ]
 
 CHIP_IDS = [
@@ -125,6 +126,17 @@ def patch_shell():
         disabled = []
         cfg["disabledPlugins"] = disabled
     for pid in ("omarchy.osd", "omarchy.notifications"):
+        if pid not in disabled:
+            disabled.append(pid)
+            changed = True
+
+    # Only one lock screen service may be active: keep the stock lock off and
+    # disable any other installed lock clone so nik.lock-designs owns "lock".
+    lock_disable = ["omarchy.lock"]
+    for pid in ("nik.lock", "io.github.sirjul1337.lock-explorer", "omalive-lock"):
+        if os.path.isdir(os.path.join(PLUGINS_DST, pid)):
+            lock_disable.append(pid)
+    for pid in lock_disable:
         if pid not in disabled:
             disabled.append(pid)
             changed = True
@@ -306,17 +318,9 @@ def install_agent_sounds():
 
 
 def install_wallpapers():
-    """Create ~/Wallpapers and seed the 5 bundled starters when it is new/empty."""
+    """Ensure ~/Wallpapers exists and contains any missing bundled starters."""
     src = os.path.join(REPO, "wallpapers")
     dst = os.path.join(HOME, "Wallpapers")
-    existing = False
-    if os.path.isdir(dst):
-        try:
-            existing = any(not name.startswith(".") for name in os.listdir(dst))
-        except OSError:
-            existing = False
-    if existing:
-        return 0
     os.makedirs(dst, exist_ok=True)
     copied = 0
     if os.path.isdir(src):
@@ -324,9 +328,80 @@ def install_wallpapers():
             s = os.path.join(src, name)
             if not os.path.isfile(s) or name.startswith("."):
                 continue
-            shutil.copy2(s, os.path.join(dst, name))
-            copied += 1
+            d = os.path.join(dst, name)
+            if not os.path.exists(d):
+                shutil.copy2(s, d)
+                copied += 1
     return copied
+
+
+def install_lock_screen():
+    """Sync bundled lock designs and select Dust Motes by default."""
+    src = os.path.join(REPO, "plugins", "nik.lock-designs", "designs")
+    dst = os.path.join(OMARCHY, "lock-designs")
+    os.makedirs(dst, exist_ok=True)
+    copied = 0
+    if os.path.isdir(src):
+        for root, _dirs, files in os.walk(src):
+            rel = os.path.relpath(root, src)
+            target = dst if rel == "." else os.path.join(dst, rel)
+            os.makedirs(target, exist_ok=True)
+            for name in files:
+                if name.startswith(".") or ".bak" in name:
+                    continue
+                s = os.path.join(root, name)
+                d = os.path.join(target, name)
+                same = False
+                if os.path.isfile(d):
+                    try:
+                        with open(s, "rb") as a, open(d, "rb") as b:
+                            same = a.read() == b.read()
+                    except OSError:
+                        same = False
+                if not same:
+                    shutil.copy2(s, d)
+                    copied += 1
+    settings_path = os.path.join(dst, "settings.json")
+    cfg = load_json(settings_path, {})
+    if not isinstance(cfg, dict):
+        cfg = {}
+    before = json.dumps(cfg, sort_keys=True)
+    defaults = {
+        "twelveHour": False,
+        "design": "my-dustmotes",
+        "font": "",
+        "unlockTransition": "fade",
+        "unlockDurationMs": 400,
+    }
+    for key, value in defaults.items():
+        if key not in cfg:
+            cfg[key] = value
+    if not cfg.get("design"):
+        cfg["design"] = "my-dustmotes"
+    settings_changed = json.dumps(cfg, sort_keys=True) != before
+    if settings_changed:
+        if os.path.isfile(settings_path):
+            backup(settings_path)
+        save_json(settings_path, cfg)
+    return copied, settings_changed
+
+
+def ensure_lock_pam():
+    """Stock password PAM file is required for the lock screen (fingerprint optional)."""
+    if os.path.isfile("/etc/pam.d/omarchy-lock-password"):
+        return "present"
+    import subprocess
+    cmd = shutil.which("omarchy-apply-lock") or "/usr/share/omarchy/bin/omarchy-apply-lock"
+    if os.path.isfile(cmd):
+        try:
+            print("Lock password PAM missing; configuring with: omarchy-apply-lock")
+            subprocess.run([cmd], check=False)
+        except OSError as e:
+            print(f"warning: could not run omarchy-apply-lock: {e}", file=sys.stderr)
+    if os.path.isfile("/etc/pam.d/omarchy-lock-password"):
+        return "configured"
+    print("warning: /etc/pam.d/omarchy-lock-password is missing; run: omarchy-apply-lock", file=sys.stderr)
+    return "missing"
 
 
 def install_island_config(force=False):
@@ -493,7 +568,7 @@ def main():
         print("Kept existing ~/.config/omarchy/dynamic-island.json")
     seeded = install_wallpapers()
     if seeded:
-        print(f"Created ~/Wallpapers with {seeded} starter wallpapers")
+        print(f"Seeded {seeded} starter wallpapers into ~/Wallpapers")
     if enable_sidebar_toggles_once():
         print("Enabled sidebarToggles in ~/.config/omarchy/dynamic-island.json (one-time migration)")
     if enable_agent_indicator_once():
@@ -505,6 +580,9 @@ def main():
         print("Added keybindings to ~/.config/hypr/bindings.lua: " + ", ".join(keybinds))
     if install_skill():
         print("Installed dynamic-island OpenCode skill")
+    lock_copied, lock_settings = install_lock_screen()
+    if lock_copied or lock_settings:
+        print("Configured Dust Motes lock screen (nik.lock-designs)")
     sounds_changed, clips = install_agent_sounds()
     if sounds_changed:
         print(f"Installed agent-sounds OpenCode plugin and {clips} clips")
@@ -514,6 +592,11 @@ def main():
     elif aether_state == "missing":
         print("Aether could not be installed; run: omarchy pkg add aether")
     install_uninstaller()
+    pam_state = ensure_lock_pam()
+    if pam_state == "configured":
+        print("Configured lock screen password PAM")
+    elif pam_state == "missing":
+        print("Lock screen password PAM could not be configured; run: omarchy-apply-lock")
     if not args.no_restart:
         restart_shell()
     print("Done.")

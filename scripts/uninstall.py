@@ -38,6 +38,7 @@ PLUGIN_IDS = [
     "nik.network",
     "nik.updates",
     "nik.theme-picker",
+    "nik.lock-designs",
     "nik.agent",
     "nik.island-switch",
     "io.github.gedankenn.omaweather",
@@ -45,7 +46,11 @@ PLUGIN_IDS = [
 ]
 OVERLAY_PLUGINS = {
     "nik.osd", "nik.notifications", "nik.bottom-bar", "nik.bar-colors",
-    "nik.timer", "nik.updates", "nik.theme-picker",
+    "nik.timer", "nik.updates", "nik.theme-picker", "nik.lock-designs",
+}
+DISABLED_BY_INSTALL = {
+    "omarchy.osd", "omarchy.notifications", "omarchy.lock",
+    "nik.lock", "io.github.sirjul1337.lock-explorer", "omalive-lock",
 }
 MANAGED_BI_IDS = {"nik.cpu", "nik.power", "nik.network", "remco.wireguard", "nik.agent"}
 MANAGED_CENTER_IDS = {"nik.calendar"}
@@ -53,7 +58,7 @@ MANAGED_CENTER_END_IDS = {"io.github.gedankenn.omaweather"}
 MANAGED_LEFT_IDS = {"nik.island-switch"}
 ALL_MANAGED_IDS = MANAGED_BI_IDS | MANAGED_CENTER_IDS | MANAGED_CENTER_END_IDS | MANAGED_LEFT_IDS
 
-STARTER_WALLPAPERS = {'wallhaven-vp2w7m.png': '329f732adf15dc9b8d45193d09fb7aff536cbfc8c78fcb9e678ce20eb2fe5b31', 'wallhaven-x62ovv.jpg': '353e4d9709a81294ad4ff9d149a83ce55cc6ceafe7dc89eaddba067bb466cac0', 'wallhaven-x6pd8z.jpg': '54bdf779f136ad7cbd5f7912131441cad143c96610d6f3fee32b2b976e3b1b18', 'wallhaven-xekydd.jpg': '30dd158eb5f70b3b0cce16abc67a40fdc43c50ece9a1ed5527f89a9b92bac370', 'wallhaven-yq9o8l.jpg': 'e626700e446fb6d18c542dfbbc06a70bd5f710b4e9e22a2f310b71cd7dd55170'}
+STARTER_WALLPAPERS = {'2974417.png': '5837ad53ec1da3b48f2211b4697207d9775688c9bc073f503420df8066b7056e', 'wallhaven-9dw2wk.jpg': 'e9f31dad70247f80603182aff4de6051afc47c34666ea40ee246639ffeff40f1', 'wallhaven-kx8967.jpg': 'f4f12622bd12001a8393ff4923164f282bff60dccbfd5329eb640dfae45276ff', 'wallhaven-po89l9.jpg': '3af3b2abd5358bdc803eac78bc0d6462be39ff4f1b143e94d41ef911c693475b', 'wallhaven-vp2w7m.png': '329f732adf15dc9b8d45193d09fb7aff536cbfc8c78fcb9e678ce20eb2fe5b31', 'wallhaven-x62ovv.jpg': '353e4d9709a81294ad4ff9d149a83ce55cc6ceafe7dc89eaddba067bb466cac0', 'wallhaven-x6pd8z.jpg': '54bdf779f136ad7cbd5f7912131441cad143c96610d6f3fee32b2b976e3b1b18', 'wallhaven-xekydd.jpg': '30dd158eb5f70b3b0cce16abc67a40fdc43c50ece9a1ed5527f89a9b92bac370', 'wallhaven-yq5dmg.jpg': 'b5f32c3bee775ea161d4693a72b202a024e59a59c471790e3ef7362c3ea0f2c0', 'wallhaven-yq9o8l.jpg': 'e626700e446fb6d18c542dfbbc06a70bd5f710b4e9e22a2f310b71cd7dd55170', 'wallhaven-zy5d8o.jpg': '7255345ac69d3c9c90358da5622f4a4071f1ae6266db262559bf2979cfa0b731'}
 
 SOUND_FILES = ['done/01-done.wav', 'done/02-finished.wav', 'done/03-all-done.wav', 'done/04-thats-it.wav', 'done/05-all-wrapped-up.wav', 'done/06-ready-when-you-are.wav', 'done/07-complete.wav', 'done/08-there-we-go.wav', 'done/09-handled.wav', 'done/10-done-and-dusted.wav', 'done/11-thats-sorted.wav', 'done/12-all-finished.wav', 'done/13-your-move.wav', 'done/14-task-complete.wav', 'done/15-thats-taken-care-of.wav', 'done/16-finished-up.wav', 'error/01-that-didnt-work.wav', 'error/02-something-went-wrong.wav', 'error/03-i-hit-a-problem.wav', 'error/04-that-failed.wav', 'error/05-ran-into-an-error.wav', 'error/06-it-broke.wav', 'error/07-thats-not-right.wav', 'error/08-we-have-a-problem.wav', 'error/09-that-attempt-failed.wav', 'error/10-i-couldnt-finish-that.wav', 'error/11-theres-an-error.wav', 'error/12-that-went-sideways.wav', 'permission/01-i-need-permission.wav', 'permission/02-may-i-proceed.wav', 'permission/03-waiting-for-approval.wav', 'permission/04-needs-your-say-so.wav', 'permission/05-permission-please.wav', 'permission/06-can-i-go-ahead.wav', 'permission/07-approval-needed.wav', 'permission/08-sign-off.wav', 'permission/09-i-need-the-go-ahead.wav', 'permission/10-your-approval-please.wav', 'question/01-question-for-you.wav', 'question/02-i-need-your-input.wav', 'question/03-your-call.wav', 'question/04-i-have-a-question.wav', 'question/05-waiting-on-you.wav', 'question/06-need-a-decision.wav', 'question/07-what-do-you-think.wav', 'question/08-over-to-you.wav', 'question/09-one-quick-question.wav', 'question/10-which-way-do-you-want-to-go.wav', 'question/11-i-could-use-your-answer.wav', 'question/12-ready-for-your-answer.wav', 'question/13-im-stuck-until-you-answer.wav']
 
@@ -130,7 +135,7 @@ def cleanup_shell_config():
 
     disabled = cfg.get("disabledPlugins")
     if isinstance(disabled, list):
-        kept = [id for id in disabled if id not in ("omarchy.osd", "omarchy.notifications")]
+        kept = [id for id in disabled if id not in DISABLED_BY_INSTALL]
         if kept:
             cfg["disabledPlugins"] = kept
         else:
@@ -343,6 +348,7 @@ def cleanup_opencode():
 def cleanup_state():
     remove_path(os.path.join(OMARCHY, "dynamic-island.json"))
     remove_path(STATE)
+    remove_path(os.path.join(OMARCHY, "lock-designs"))
     remove_path(os.path.join(HOME, ".local", "state", "nik.updates"))
     remove_path(os.path.join(HOME, ".local", "state", "omarchy", "nik.theme-picker"))
     for name in ("wallpaper-favorites.json", "wallpaper-palettes.json"):

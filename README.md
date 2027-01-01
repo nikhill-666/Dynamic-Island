@@ -17,7 +17,8 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 - Audio
 - Notifications
 - **Available updates quickview** (`nik.updates`, `SUPER + U`): read-only Arch repo + AUR update list, with optional Update all through `omarchy-update`
-- **Wallpaper picker** (`nik.theme-picker`, `SUPER + P`): swatch-deck selector reading `~/Wallpapers` (deploy seeds 5 starter wallpapers)
+- **Wallpaper picker** (`nik.theme-picker`, `SUPER + P`): swatch-deck selector reading `~/Wallpapers` (deploy seeds missing starter wallpapers)
+- **Dust Motes lock screen** (`nik.lock-designs`): full-motion lock screen over blurred wallpaper, active by default with password/PAM support (fingerprint optional)
 - Settings panel (pill + dock options, font, screen scale, flashing VPN warning toggle)
 - **OpenCode / Big Pickle stats panel** (`OC` button): today + 7-day token/step/activity/model stats from `opencode stats --json`, free model quick-switch, launch button, and a setup check with fix commands
 - First-install OpenCode check on first pill expansion (desktop notification + dismissible in-pill alert; re-checkable from Settings)
@@ -50,6 +51,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 | `nik.updates` | Available updates quickview panel (`SUPER + U`) + updates badge count |
 | `nik.agent` | Animated OpenCode agent state shown beside the clock in the pill |
 | `nik.theme-picker` | Wallpaper swatch-deck selector (`SUPER + P`); GPL-3.0-or-later fork of omak4rd |
+| `nik.lock-designs` | Lock screen service + design picker (MIT, by Jean Alvarado); Dust Motes selected by default |
 | `nik.island-switch` | MU/TH/UR chip on the stock Omarchy bar that switches back to Dynamic Island |
 | `remco.wireguard` | WireGuard status widget (MIT, by Remco) |
 
@@ -105,6 +107,8 @@ curl -fsSL https://opencode.ai/v2/install | bash
 | `aether` (`omarchy/aether`) | Wallpaper picker theme derivation. Deploy installs it automatically when missing (`omarchy pkg add aether`). |
 | `hyprctl` (Hyprland) | OpenCode agent focus detection for attention cues |
 | `git` | Git Status right panel (pull/deploy) |
+| `qt6-multimedia`, `qt6-declarative` | Lock design service (already in base Omarchy) |
+| `fprintd` (optional) | Fingerprint unlock when a reader is enrolled; password unlock works without it |
 | `python3`, `jq`, `curl` | Weather/calendar helpers and `bar-toggle.sh` |
 | `rsync`, `openssh` | Deploying over SSH |
 | `opencode` (v2) | Free Big Pickle model, local stats panel and setup check |
@@ -125,7 +129,7 @@ The MU/TH/UR display uses your configured Omarchy font (`Style.font.family`); no
 ./scripts/deploy.sh user@host
 ```
 
-Add `--force-config` to overwrite an existing `~/.config/omarchy/dynamic-island.json`; by default it is preserved. Existing `shell.json`, `bindings.lua` and `dynamic-island.json` are backed up with timestamps before changes. If `~/Wallpapers` is missing or empty, deploy creates it and copies the 5 bundled starter wallpapers from `wallpapers/`.
+Add `--force-config` to overwrite an existing `~/.config/omarchy/dynamic-island.json`; by default it is preserved. Existing `shell.json`, `bindings.lua` and `dynamic-island.json` are backed up with timestamps before changes. Deploy creates `~/Wallpapers` if missing and copies any missing bundled starter wallpapers from `wallpapers/` (existing custom files are kept).
 
 The deploy script:
 1. Copies all plugins into `~/.config/omarchy/plugins/`
@@ -155,11 +159,19 @@ The `OC` button in the expanded pill opens local stats (today + 7-day tokens, pr
 
 ## Wallpaper picker (`SUPER + P`)
 
-`SUPER + P` toggles the bundled `nik.theme-picker` swatch-deck picker pointed at `~/Wallpapers` (change it in the picker's gear settings). The deploy script seeds `~/Wallpapers` with 5 starter wallpapers when the folder is new or empty:
-
-`wallhaven-vp2w7m.png`, `wallhaven-x62ovv.jpg`, `wallhaven-x6pd8z.jpg`, `wallhaven-xekydd.jpg`, `wallhaven-yq9o8l.jpg`
+`SUPER + P` toggles the bundled `nik.theme-picker` swatch-deck picker pointed at `~/Wallpapers` (change it in the picker's gear settings). Deploy seeds any missing starter wallpapers from `~/Pictures/Assets/` into `~/Wallpapers`: `2974417.png`, `wallhaven-9dw2wk.jpg`, `wallhaven-kx8967.jpg`, `wallhaven-po89l9.jpg`, `wallhaven-vp2w7m.png`, `wallhaven-x62ovv.jpg`, `wallhaven-x6pd8z.jpg`, `wallhaven-xekydd.jpg`, `wallhaven-yq5dmg.jpg`, `wallhaven-yq9o8l.jpg`, `wallhaven-zy5d8o.jpg`.
 
 Choosing a card sets the wallpaper and recolours the desktop from its palette through **Aether**, Omarchy's native wallpaper-to-theme app. The deploy script installs Aether (`omarchy pkg add aether`) if it is missing. It also includes Local, Favourites and Wallhaven sources.
+
+## Lock screen (Dust Motes)
+
+The deploy script bundles and activates `nik.lock-designs`, a clone of Omarchy's `omarchy.lock` service, and disables the stock lock so only one lock service runs. It syncs the bundled designs into `~/.config/omarchy/lock-designs/` and selects **Dust Motes** (`my-dustmotes`) with the theme font in `~/.config/omarchy/lock-designs/settings.json`.
+
+How it is wired:
+- Omarchy's idle service runs `omarchy-system-lock` when `idle.lock` seconds pass (fresh default 300s). That calls `omarchy-shell lock lock`, which `nik.lock-designs` answers.
+- The stock `omarchy-screensaver` (ttfx branding text) is separate and still uses `idle.screensaver`; Dust Motes is the lock screen itself.
+- Password authentication uses `/etc/pam.d/omarchy-lock-password`. Fingerprint unlock only activates when `/etc/pam.d/omarchy-lock-fingerprint` exists **and** `fprintd-list` shows an enrolled print; on machines with no fingerprint reader, Dust Motes shows the password field directly. Deploy checks the password PAM file and runs `omarchy-apply-lock` if it is missing.
+- Open the design picker with `omarchy-shell lock explore`; switch designs/status with `omarchy-shell lock designs`, `omarchy-shell lock setDesign my-dustmotes`, `omarchy-shell lock status`.
 
 ## Right sidebar panels (Settings → SIDEBAR)
 
@@ -198,7 +210,7 @@ Open the pill **Settings → SHELL** tab and click **UNINSTALL COMPLETELY** (cli
 ./scripts/uninstall.sh          # asks for confirmation
 ./scripts/uninstall.sh --yes    # non-interactive
 ```
-The uninstaller removes all bundled Omarchy plugins, restores the stock Omarchy bar layout (including the stock clock/network/power widgets and OSD/notifications), strips the Dynamic Island keybindings, removes `dynamic-island.json` and state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (any custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
+The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs` and `nik.theme-picker`), restores the stock Omarchy bar layout (including the stock clock/network/power widgets and OSD/notifications) and re-enables the stock `omarchy.lock`, strips the Dynamic Island keybindings, removes `dynamic-island.json`, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (any custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
 
 ## WireGuard remote assistance
 Create a NetworkManager WireGuard profile on the new machine (e.g. `nmcli connection import type wireguard file /path/to/tunnel.conf`) or a `wg-quick` profile in `/etc/wireguard/`. The pill's network/VPN indicator and `remco.wireguard` read NetworkManager state, so no provider-specific client is needed.
