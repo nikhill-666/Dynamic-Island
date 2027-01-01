@@ -31,53 +31,20 @@ It deploys onto a base Omarchy install, keeps your existing configuration backed
 
 ## Requirements
 
-Base Omarchy already provides Hyprland, Quickshell, the `omarchy` CLI, PipeWire, NetworkManager, BlueZ and the stock bar widgets. Install or verify these packages so every chip and panel works:
+A base Omarchy install is all you need — Hyprland, Quickshell, PipeWire, NetworkManager, BlueZ, the `omarchy` CLI, stock bar widgets, fonts, Aether and the system utilities used by the panels are already part of Omarchy.
 
-```bash
-sudo pacman -S --needed \
-  cava \
-  playerctl \
-  lm_sensors \
-  upower \
-  brightnessctl \
-  bluez bluez-utils \
-  wireguard-tools \
-  python \
-  jq curl rsync openssh ffmpeg \
-  pacman-contrib fastfetch libnotify git
-```
+- **`cava`** — the only extra package. Deploy installs it automatically if missing (`omarchy pkg add cava`) and re-checks Aether in case an image omitted it.
 
-`aether` and `cava` are installed automatically by the deploy script if missing (`omarchy pkg add aether` / `omarchy pkg add cava`). `yay` is optional and only needed to include AUR packages in the updates panel.
+Optional extras:
 
-For the OpenCode integration, install [OpenCode v2](https://opencode.ai) (free models, no account or subscription required):
+- **OpenCode v2** for the agentic panel, stats, attention cues and skill integration (free models, no account or subscription required):
 
-```bash
-curl -fsSL https://opencode.ai/v2/install | bash
-```
+  ```bash
+  curl -fsSL https://opencode.ai/v2/install | bash
+  ```
 
-| Dependency | Used by |
-| --- | --- |
-| `cava` | Audio visualizer in the dock and media popout; deploy installs it if missing |
-| `aether` | Wallpaper picker theme derivation; deploy installs it if missing |
-| `playerctl` | Media metadata and controls |
-| `lm_sensors` (`sensors`) | Temperature in the dock |
-| `upower` | Battery details |
-| `brightnessctl` | Brightness OSD |
-| `bluez` / `bluetoothctl` | Bluetooth panel |
-| `wireguard-tools`, NetworkManager (`nmcli`) | WireGuard status/import widgets and VPN toggle in the pill/left rail |
-| `pw-play` (PipeWire) | MU/TH/UR sounds, dock alerts and OpenCode voice cues |
-| `pacman-contrib` (`checkupdates`) | Repository updates listed by `nik.updates` |
-| `yay` (optional) | AUR updates listed by `nik.updates` |
-| `fastfetch` | MU/TH/UR about screen system profile and Fastfetch right sidebar panel |
-| `git` | Git Status right sidebar panel, pull/deploy and remote update check |
-| `python`, `jq`, `curl` | Launcher/updates/git helpers, weather/calendar helpers and `bar-toggle.sh` |
-| `rsync`, `openssh` | Deploying over SSH |
-| `ffmpeg` | Video wallpaper previews in the wallpaper picker |
-| `libnotify` (`notify-send`) | OpenCode setup alerts and update notifications |
-| `qt6-multimedia`, `qt6-declarative` | Lock screen service (already in base Omarchy) |
-| `fprintd` (optional) | Fingerprint unlock when a reader is enrolled; password unlock works without it |
-| `opencode` (v2) | Free Big Pickle models, local stats panel and setup check |
-| Nerd Font | Icons in the pill, dock and launcher (e.g. `JetBrains Mono Nerd Font`) |
+- **`yay`** if you want AUR packages listed alongside Arch repository updates in the `nik.updates` panel.
+- **`fprintd`** with an enrolled reader for fingerprint unlock; password unlock always works without it.
 
 All text uses your configured Omarchy/theme font. Set a preferred font from the island Settings panel (`fontFamily`); no special font is required.
 
@@ -106,7 +73,7 @@ The deploy script:
 5. Installs the `dynamic-island` OpenCode skill to `~/.config/opencode/skills/dynamic-island/`
 6. Installs the `agent-sounds` OpenCode plugin and 51 spoken cues to `~/.config/opencode/`, registers it in `opencode.json` and sets `attention.notifications`/`attention.sound` off in `cli.json`
 7. Seeds missing starter wallpapers into `~/Wallpapers` and configures the Dust Motes lock screen/idle timer
-8. Installs `aether` and `cava` if missing and configures password PAM for the lock screen if needed
+8. Installs `cava` (and ensures Aether is present) if missing and configures password PAM for the lock screen if needed
 9. Installs the uninstaller and restarts the Omarchy shell
 
 ## What you get
