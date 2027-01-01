@@ -174,6 +174,10 @@ Settings has a **SIDEBAR** tab with **UPPER POPOUT** and **LOWER POPOUT** choice
 
 Defaults are upper `fastfetch`, lower `led`. The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynamic-island` and common alternatives; set `gitRepo` in `dynamic-island.json` to override. Hover the right edge to reveal a panel; click the pin to keep it open.
 
+## Remote update notice
+
+The bar polls the Dynamic Island GitHub repo in the background (10 seconds after startup, then every 15 minutes). When `origin/main` has commits your local checkout is behind, a centered **MU/TH/UR // UPGRADE AVAILABLE** panel appears with RGB-split title ghosting, glitch bursts, scanlines, teletype commit details and sounds. **UPDATE NOW** runs the same safe `git fetch` + `git merge --ff-only` + `scripts/deploy.sh --local` flow as the Git sidebar; **LATER** (or Esc / clicking outside) snoozes the notice until the remote repo changes again. The poll is read-only aside from updating remote-tracking refs (`git fetch`); its state lives in `~/.local/state/omarchy/dynamic-island/update-notice.json`. The repo is auto-detected (`~/Dynamic-Island`, `~/Work/dynamic-island`, …); set `gitRepo` in `dynamic-island.json` to override.
+
 ## Available updates quickview (`SUPER + U`)
 
 The bundled `nik.updates` panel lists Arch repository updates (`checkupdates`) and AUR updates (`yay -Qua`, optional). It is read-only when opened; **Update all** runs `omarchy-update -y` with fingerprint or an in-panel password prompt, and progress is logged to `~/.local/state/nik.updates/update.log`. The updates badge at the top of the left toggle rail opens the same panel.

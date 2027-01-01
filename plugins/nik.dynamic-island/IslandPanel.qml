@@ -28,9 +28,14 @@ Item {
   readonly property int barSize: Style.bar ? Style.bar.sizeHorizontal : 0
   readonly property var screenBarSizes: ({})
   property var activePopout: null
+  property bool updateNoticeActive: false
+  property bool updateCheckRunning: false
+  property var updateNoticeInfo: ({})
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string configPath: home + "/.config/omarchy/dynamic-island.json"
+  readonly property string updateCtlPath: home
+    + "/.config/omarchy/plugins/nik.dynamic-island/update-ctl.py"
 
   readonly property var defaultConfig: ({
     version: 1,
@@ -249,6 +254,59 @@ Item {
     root.opened = true
   }
 
+  function checkForUpdate() {
+    if (root.updateCheckRunning || root.updateNoticeActive) return
+    if (!root.opened) return
+    root.updateCheckRunning = true
+    updatePollProc.command = ["python3", root.updateCtlPath, "check"]
+    updatePollProc.running = false
+    updatePollProc.running = true
+  }
+
+  function handleUpdateCheck(raw) {
+    root.updateCheckRunning = false
+    if (root.updateNoticeActive) return
+    var data = null
+    try { data = JSON.parse(String(raw || "{}")) } catch (e) { data = null }
+    if (!data || typeof data !== "object") return
+    if (data.ok === true && data.updateAvailable === true && data.shouldNotify === true) {
+      root.updateNoticeInfo = data
+      root.updateNoticeActive = true
+    }
+  }
+
+  Process {
+    id: updatePollProc
+    running: false
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.handleUpdateCheck(text)
+    }
+    stderr: StdioCollector { waitForEnd: true }
+    onExited: function(code) {
+      root.updateCheckRunning = false
+      if (code !== 0) root.updateNoticeActive = false
+    }
+  }
+
+  Timer {
+    interval: 10000
+    repeat: false
+    running: true
+    onTriggered: {
+      root.checkForUpdate()
+      updatePollTimer.restart()
+    }
+  }
+
+  Timer {
+    id: updatePollTimer
+    interval: 900000
+    repeat: true
+    running: false
+    onTriggered: root.checkForUpdate()
+  }
+
   function close() {
     root.opened = false
   }
@@ -317,6 +375,15 @@ Item {
     fontFamily: root.fontFamily
     glitchEnabled: root.config.glitchEffects !== false
     onCloseRequested: island.closeAbout()
+  }
+
+  UpdateNotice {
+    id: updateNotice
+    active: root.updateNoticeActive
+    info: root.updateNoticeInfo
+    version: root.manifest && root.manifest.version ? String(root.manifest.version) : ""
+    fontFamily: root.fontFamily
+    onClosed: root.updateNoticeActive = false
   }
 
   TeletypeOverlay {
