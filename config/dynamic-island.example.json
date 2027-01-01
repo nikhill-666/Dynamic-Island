@@ -19,7 +19,9 @@
     "omarchy.bluetooth": "bluetooth",
     "omarchy.audio": "audio"
   },
-  "indicators": [],
+  "indicators": [
+    "nik.agent"
+  ],
   "border": false,
   "shadow": true,
   "dividers": true,
@@ -36,6 +38,7 @@
   "dockAutoCycle": false,
   "sidebarToggles": true,
   "glitchEffects": true,
+  "vpnWarning": true,
   "opencodeFirstRunCheck": true,
   "fontFamily": ""
 }

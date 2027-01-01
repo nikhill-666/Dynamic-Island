@@ -1,0 +1,23 @@
+#!/bin/bash
+# Write the update runner's state for the panel. Fixed fields, atomic replace.
+#
+#   status-set <state> <started> <finished> <code> <message>
+
+set -u
+
+state="${1:-idle}"
+started="${2:-0}"
+finished="${3:-0}"
+code="${4:-0}"
+message="${5:-}"
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/nik.updates"
+mkdir -p "$state_dir" || exit 1
+
+# Messages are ours, but keep the JSON valid if one ever grows a quote.
+message="${message//\"/\'}"
+message="${message//$'\n'/ }"
+
+printf '{"state":"%s","started":%s,"finished":%s,"code":%s,"message":"%s"}\n' \
+  "$state" "$started" "$finished" "$code" "$message" >"$state_dir/status.json.tmp" || exit 1
+mv -f "$state_dir/status.json.tmp" "$state_dir/status.json"

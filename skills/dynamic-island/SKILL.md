@@ -18,11 +18,13 @@ Everything lives under `~/.config/omarchy/`:
 | `plugins/nik.bottom-bar/` | Bottom dock + left/right hover sidebars |
 | `plugins/nik.notifications/`, `nik.osd/`, `nik.bar-colors/` | Companion notification/OSD/theme helpers |
 | `plugins/nik.timer/`, `nik.calendar/`, `nik.cpu/`, `nik.power/`, `nik.network/` | Bar/chip widgets used by the pill |
+| `plugins/nik.updates/` | Available updates quickview panel (`SUPER + U`) and left-rail badge script |
+| `plugins/nik.agent/` | Animated OpenCode agent pill indicator (`indicators: ["nik.agent"]`) |
 | `plugins/io.github.gedankenn.omaweather/`, `remco.wireguard/` | Weather and WireGuard status chips |
 | `dynamic-island.json` | Island options (hot-reloads on save) |
 | `shell.json` | `bar.id = "nik.dynamic-island"` and `bar.layout` |
 
-The expanded pill's second row has the bar chips plus four buttons: notifications, reminders, timer, **OC** (OpenCode/Big Pickle stats) and the settings cog.
+The expanded pill's second row has the bar chips plus buttons: notifications, reminders, timer, **OC** (OpenCode/Big Pickle stats) and the settings cog. Clicking the centered `MU/TH/UR INTERFACE 801` glitch title opens the full-screen MU/TH/UR about sequence with sounds from `plugins/nik.dynamic-island/sounds/`. When OpenCode is working/waiting, the `nik.agent` indicator animates beside the clock; click it to focus the console and right-click for voice cue options.
 
 ## OpenCode / free Big Pickle
 
@@ -44,6 +46,10 @@ No OpenCode Go plan, API key or subscription is used. Free models come from Open
 
 - **Toggle between pill and stock Omarchy bar:** `SUPER + ALT + I` or `~/.config/omarchy/plugins/nik.dynamic-island/bar-toggle.sh toggle`.
 - **Change pill/dock options:** Settings cog → pill, widgets, dock and screen text-size/scale toggles; or edit `~/.config/omarchy/dynamic-island.json`.
+- **Available updates panel:** `SUPER + U` or `omarchy-shell shell toggle nik.updates`. Uses `checkupdates` (pacman-contrib) and optionally `yay -Qua`; state/logs live in `~/.local/state/nik.updates/`.
+- **Flashing VPN warning:** Settings → **FLASHING VPN WARNING** (`vpnWarning` in `dynamic-island.json`); off hides the pulsing red VPN glyph in the collapsed pill only.
+- **MU/TH/UR about sounds:** enabled in `AboutPanel.qml` (`soundEnabled: true`); WAVs live in `plugins/nik.dynamic-island/sounds/` and play via `pw-play`.
+- **OpenCode agent animation + cues:** `indicator: nik.agent` reads `~/.local/state/opencode/agent-state.json` written by `~/.config/opencode/plugins/agent-sounds/` (clips in `~/.config/opencode/sounds/`). Voice pref: `~/.config/opencode/agent-sounds.json`; `omarchy-shell nik.agent test` plays a clip.
 - **Change right sidebar placeholders:** `plugins/nik.bottom-bar/RightNet.qml` (big `1`) and `RightHomelab.qml` (big `2`). Hover to reveal, click to pin.
 - **WireGuard remote assistance:** import a NetworkManager profile with `nmcli connection import type wireguard file /path/to/tunnel.conf` (or `/etc/wireguard/wg-quick`); no VPN-provider account or client is needed.
 - **Re-deploy from the repo:** `./scripts/deploy.sh --local` or `./scripts/deploy.sh user@host`. Existing `dynamic-island.json` is preserved unless `--force-config` is passed; modified files are backed up first.

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.agent",
+  "name": "OpenCode Agent",
+  "version": "0.1.0",
+  "author": "nik",
+  "license": "MIT",
+  "description": "Animated OpenCode agent state: a calm ring at idle, a comet tracing an infinity symbol while it thinks, and a pulsing ring with ? or ! when it needs you. Reads ~/.local/state/opencode/agent-state.json, written by the agent-sounds OpenCode plugin. Click opens the agent console.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "agent",
+    "description": "OpenCode thinking (infinity trace) / waiting / idle.",
+    "category": "Tools",
+    "aliases": [
+      "opencode",
+      "agent",
+      "ai",
+      "thinking",
+      "busy",
+      "waiting"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

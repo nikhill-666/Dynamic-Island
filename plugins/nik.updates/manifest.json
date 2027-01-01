@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "nik.updates",
+  "name": "Available Updates",
+  "version": "1.2.0",
+  "author": "nik",
+  "license": "MIT",
+  "description": "Read-only list of available Arch repository and AUR updates in a floating panel. Checks on open, changes nothing.",
+  "keywords": [
+    "updates",
+    "packages",
+    "pacman",
+    "aur",
+    "system"
+  ],
+  "kinds": [
+    "panel"
+  ],
+  "entryPoints": {
+    "panel": "Panel.qml"
+  }
+}

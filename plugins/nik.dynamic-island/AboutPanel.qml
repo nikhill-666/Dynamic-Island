@@ -19,7 +19,7 @@ PanelWindow {
   property string fontFamily: Style.font.family
   // Match the teletext ident: the fastfetch profile uses the island font.
   readonly property string fastfetchFontFamily: fontFamily
-  property bool soundEnabled: false
+  property bool soundEnabled: true
   property bool glitchEnabled: true
   property bool wasOpen: false
   signal closeRequested()

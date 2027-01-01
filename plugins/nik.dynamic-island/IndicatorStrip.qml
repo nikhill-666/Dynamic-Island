@@ -21,6 +21,8 @@ Row {
   property bool recording: false
   property bool vpn: false
   property bool vpnConnected: false
+  // When false, hide the pulsing red VPN-off warning in the minimized pill.
+  property bool vpnWarning: true
   property string hoveredKey: ""
   // Minimized pill mode: show only active toggles as small accent glyphs.
   property bool activeOnly: false
@@ -41,6 +43,7 @@ Row {
       : active
     readonly property bool hot: root.hoveredKey === indicatorKey
     readonly property bool alerting: inverted && !connected
+      && (!root.activeOnly || root.vpnWarning)
     readonly property color alertColor: "#ff4444"
     readonly property color ink: displayActive
       ? Commons.Color.accent
@@ -57,7 +60,7 @@ Row {
     }
 
     visible: inverted
-      ? (root.activeOnly ? !connected : true)
+      ? (root.activeOnly ? (!connected && root.vpnWarning) : true)
       : (!root.activeOnly || active)
     width: root.compact ? 18 : 26
     height: root.compact ? 26 : 30

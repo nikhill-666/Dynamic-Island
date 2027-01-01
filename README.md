@@ -7,7 +7,7 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 ### Pill / top bar (`nik.dynamic-island`)
 - Time + date and a basic calendar panel
 - World time
-- MU/TH/UR interface (boot/teletext/about screen)
+- MU/TH/UR interface (boot/teletext/about screen; click the MU/TH/UR glitch title in the expanded pill for the full-screen about sequence with terminal sounds)
 - Timer
 - Reminders
 - Weather
@@ -16,9 +16,11 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 - Bluetooth
 - Audio
 - Notifications
-- Settings panel (pill + dock options, font, screen scale)
+- **Available updates quickview** (`nik.updates`, `SUPER + U`): read-only Arch repo + AUR update list, with optional Update all through `omarchy-update`
+- Settings panel (pill + dock options, font, screen scale, flashing VPN warning toggle)
 - **OpenCode / Big Pickle stats panel** (`OC` button): today + 7-day token/step/activity/model stats from `opencode stats --json`, free model quick-switch, launch button, and a setup check with fix commands
 - First-install OpenCode check on first pill expansion (desktop notification + dismissible in-pill alert; re-checkable from Settings)
+- **OpenCode pill animation** (`nik.agent`): comet tracing an infinity symbol while OpenCode thinks, pulsing `?`/`!` ring when it waits for you; plus spoken attention cues from the bundled `agent-sounds` OpenCode plugin
 
 ### Bottom dock + sidebars (`nik.bottom-bar`)
 - Workspace strip, temperature, battery/RAM, clock
@@ -45,6 +47,8 @@ A blank-canvas Dynamic Island-style top bar, bottom dock and hover sidebars for 
 | `nik.network` | Network/Wi-Fi bar chip |
 | `nik.weather-alerts` | *(not included)* weather alerts are optional/unavailable by default |
 | `io.github.gedankenn.omaweather` | Weather bar chip (MIT, by Gedankenn) |
+| `nik.updates` | Available updates quickview panel (`SUPER + U`) + updates badge count |
+| `nik.agent` | Animated OpenCode agent state shown beside the clock in the pill |
 | `remco.wireguard` | WireGuard status widget (MIT, by Remco) |
 
 ## Intentionally left out
@@ -71,8 +75,12 @@ sudo pacman -S --needed \
   curl \
   rsync \
   openssh \
-  ffmpeg
+  ffmpeg \
+  pacman-contrib \
+  fastfetch
 ```
+
+`yay` is optional and only needed to include AUR packages in the updates panel.
 
 For the **OpenCode / Big Pickle** panel, install [OpenCode v2](https://opencode.ai) (free models, no account or subscription):
 ```bash
@@ -88,11 +96,15 @@ curl -fsSL https://opencode.ai/v2/install | bash
 | `upower` | Battery details (laptops) |
 | `brightnessctl` | Brightness OSD |
 | `bluez` / `bluetoothctl` | Bluetooth panel |
-| `pw-play` (PipeWire) | Optional UI sounds |
+| `pw-play` (PipeWire) | MU/TH/UR about-screen sounds and dock alert sound |
+| `pacman-contrib` (`checkupdates`) | Repository updates listed by `nik.updates` |
+| `yay` (optional) | AUR updates listed by `nik.updates` |
+| `fastfetch` | System profile shown on the MU/TH/UR about screen |
+| `hyprctl` (Hyprland) | OpenCode agent focus detection for attention cues |
 | `python3`, `jq`, `curl` | Weather/calendar helpers and `bar-toggle.sh` |
 | `rsync`, `openssh` | Deploying over SSH |
 | `opencode` (v2) | Free Big Pickle model, local stats panel and setup check |
-| `notify-send` (`libnotify`) | First-install OpenCode setup alert |
+| `notify-send` (`libnotify`) | First-install OpenCode setup alert and update panel notifications |
 | Nerd Font | Icons in the pill and dock (e.g. `JetBrains Mono Nerd Font`) |
 
 The MU/TH/UR display uses your configured Omarchy font (`Style.font.family`); no special font is required. Set your preferred font in the island Settings panel.
@@ -115,9 +127,10 @@ The deploy script:
 1. Copies all plugins into `~/.config/omarchy/plugins/`
 2. Writes `~/.config/omarchy/dynamic-island.json` if absent
 3. Patches `~/.config/omarchy/shell.json` to select `nik.dynamic-island` as `bar.id`, enable the companion plugins, and wire the bar widgets into `bar.layout`
-4. Adds `SUPER + ALT + I` to `~/.config/hypr/bindings.lua` (if present) to toggle between the pill and stock bar
+4. Adds `SUPER + ALT + I` (pill/stock bar toggle) and `SUPER + U` (available updates panel) to `~/.config/hypr/bindings.lua` (if present)
 5. Installs the `dynamic-island` skill into `~/.config/opencode/skills/dynamic-island/`
-6. Restarts the Omarchy shell
+6. Installs the `agent-sounds` OpenCode plugin to `~/.config/opencode/plugins/agent-sounds/`, its TTS clips to `~/.config/opencode/sounds/`, registers it in `opencode.json`, and sets `attention.notifications/sound` off in `cli.json`
+7. Restarts the Omarchy shell
 
 ## OpenCode (free Big Pickle) setup
 
@@ -129,6 +142,18 @@ python3 ~/.config/omarchy/plugins/nik.dynamic-island/opencode-ctl.py fix
 ```
 
 The `OC` button in the expanded pill opens local stats (today + 7-day tokens, prompts, steps, active days, model breakdown), free-model quick switching and a launch button. See `skills/dynamic-island/SKILL.md` for the full reference.
+
+### OpenCode pill animation and attention cues
+
+`nik.agent` is added to the default `indicators` list and wired into the bar layout so the pill shows a live OpenCode mark beside the clock when an agent run is active: an infinity-trace comet while working, a pulsing red ring with `?` or `!` when waiting for an answer/permission, and hidden when idle. The bundled `agent-sounds` OpenCode plugin writes `~/.local/state/opencode/agent-state.json`, suppresses OpenCode's own duplicate attention sounds/notifications, and plays bundled spoken clips (51 WAVs across `done`, `question`, `permission`, `error`) plus desktop toasts. Right-click the pill indicator to toggle voice cues or test them.
+
+## Available updates quickview (`SUPER + U`)
+
+The bundled `nik.updates` panel lists Arch repository updates (`checkupdates`) and AUR updates (`yay -Qua`, optional). It is read-only when opened; **Update all** runs `omarchy-update -y` with fingerprint or an in-panel password prompt, and progress is logged to `~/.local/state/nik.updates/update.log`. The updates badge at the top of the left toggle rail opens the same panel.
+
+## MU/TH/UR about screen and sounds
+
+Click the `MU/TH/UR INTERFACE 801` glitch title in the expanded pill to open the boot/teletext/fastfetch about sequence. The AVP/MU/TH/UR WAVs live in `plugins/nik.dynamic-island/sounds/` and play through `pw-play`; sound is enabled by default in `AboutPanel.qml` (`soundEnabled: true`). Replace the WAVs with your own if you prefer, or set `soundEnabled: false` to mute.
 
 Switch bars at any time with `SUPER + ALT + I`, or:
 ```bash
@@ -143,4 +168,5 @@ Create a NetworkManager WireGuard profile on the new machine (e.g. `nmcli connec
 - Bar layout / enabled plugins: `~/.config/omarchy/shell.json`
 - Right sidebar placeholders: `plugins/nik.bottom-bar/RightNet.qml` (`1`) and `plugins/nik.bottom-bar/RightHomelab.qml` (`2`)
 - Wi-Fi / internet latency panel: `plugins/nik.dynamic-island/NetworkView.qml` (probes `1.1.1.1` by default; no homelab hosts)
-- Optional UI sounds: drop your own `.wav` files into `plugins/nik.dynamic-island/sounds/` and set `soundEnabled: true` in `AboutPanel.qml`
+- Flashing VPN warning in the collapsed pill: Settings → **FLASHING VPN WARNING** (stored as `vpnWarning` in `dynamic-island.json`; the expanded status strip keeps the VPN toggle)
+- MU/TH/UR sounds: bundled original synthesized WAVs in `plugins/nik.dynamic-island/sounds/`; replace files or set `soundEnabled: false` in `AboutPanel.qml`

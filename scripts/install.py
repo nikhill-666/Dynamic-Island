@@ -23,6 +23,7 @@ OVERLAY_PLUGINS = [
     "nik.bottom-bar",
     "nik.bar-colors",
     "nik.timer",
+    "nik.updates",
 ]
 
 CHIP_IDS = [
@@ -30,6 +31,10 @@ CHIP_IDS = [
     "nik.power",
     "nik.network",
     "remco.wireguard",
+]
+
+BAR_INDICATORS = [
+    "nik.agent",
 ]
 
 
@@ -133,8 +138,9 @@ def patch_shell():
 
     right = section("right")
     managed = {"omarchy.network", "omarchy.power", "nik.network", "nik.power", "nik.cpu", "remco.wireguard"}
+    managed.update(BAR_INDICATORS)
     kept = [e for e in right if (e.get("id") if isinstance(e, dict) else e) not in managed]
-    desired_right = kept + [{"id": pid} for pid in CHIP_IDS]
+    desired_right = kept + [{"id": pid} for pid in CHIP_IDS + BAR_INDICATORS]
     if right != desired_right:
         right[:] = desired_right
         changed = True
@@ -163,6 +169,111 @@ def install_skill():
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     shutil.copy2(src, dst)
     return True
+
+
+def install_agent_sounds():
+    """Install the OpenCode agent-sounds plugin, clips and attention config."""
+    src = os.path.join(REPO, "opencode", "agent-sounds")
+    dst = os.path.join(HOME, ".config", "opencode", "plugins", "agent-sounds")
+    sounds_src = os.path.join(REPO, "opencode", "sounds")
+    sounds_dst = os.path.join(HOME, ".config", "opencode", "sounds")
+    changed = False
+
+    if os.path.isdir(src):
+        if os.path.exists(dst):
+            shutil.rmtree(dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.bak*", ".DS_Store"))
+        changed = True
+    clip_count = 0
+    if os.path.isdir(sounds_src):
+        for root, _dirs, files in os.walk(sounds_src):
+            rel = os.path.relpath(root, sounds_src)
+            target_dir = sounds_dst if rel == "." else os.path.join(sounds_dst, rel)
+            os.makedirs(target_dir, exist_ok=True)
+            for name in files:
+                if name.startswith("."):
+                    continue
+                s = os.path.join(root, name)
+                d = os.path.join(target_dir, name)
+                if not os.path.isfile(d) or open(s, "rb").read() != open(d, "rb").read():
+                    shutil.copy2(s, d)
+                    changed = True
+                clip_count += 1
+
+    root = os.path.join(HOME, ".config", "opencode")
+
+    # opencode.json: register the plugin under the v2 `plugins` key.
+    oc_path = os.path.join(root, "opencode.json")
+    existed = os.path.isfile(oc_path)
+    before = open(oc_path, encoding="utf-8").read() if existed else None
+    cfg = load_json(oc_path, None)
+    if existed and cfg is None:
+        print(f"warning: {oc_path} is not valid JSON; agent-sounds not registered", file=sys.stderr)
+    else:
+        if cfg is None:
+            cfg = {"$schema": "https://opencode.ai/config.json"}
+        cfg.setdefault("model", "opencode/big-pickle")
+        entries = cfg.get("plugins")
+        legacy = cfg.pop("plugin", None)
+        if entries is None:
+            entries = legacy or []
+        elif legacy:
+            entries = list(legacy) + list(entries)
+        if not isinstance(entries, list):
+            entries = []
+        existing = None
+        kept = []
+        for entry in entries:
+            pkg = entry if isinstance(entry, str) else (entry.get("package") if isinstance(entry, dict) else None)
+            if pkg == dst:
+                existing = entry
+            else:
+                kept.append(entry)
+        if isinstance(existing, dict):
+            new_entry = dict(existing)
+            new_entry["package"] = dst
+            if not isinstance(new_entry.get("options"), dict):
+                new_entry["options"] = {"volume": 1.0}
+        else:
+            new_entry = {"package": dst, "options": {"volume": 1.0}}
+        kept.append(new_entry)
+        cfg["plugins"] = kept
+        after = json.dumps(cfg, indent=2, ensure_ascii=False) + "\n"
+        if after != before:
+            if existed:
+                backup(oc_path)
+            os.makedirs(root, exist_ok=True)
+            with open(oc_path, "w", encoding="utf-8") as f:
+                f.write(after)
+            changed = True
+
+    # cli.json: the plugin raises both cues itself, so quiet OpenCode's own.
+    cli_path = os.path.join(root, "cli.json")
+    cli_existed = os.path.isfile(cli_path)
+    cli_before = open(cli_path, encoding="utf-8").read() if cli_existed else None
+    cli = load_json(cli_path, None)
+    if cli_existed and cli is None:
+        print(f"warning: {cli_path} is not valid JSON; attention settings unchanged", file=sys.stderr)
+    else:
+        if cli is None:
+            cli = {"$schema": "https://opencode.ai/v2/cli.json"}
+        attention = cli.get("attention")
+        if not isinstance(attention, dict):
+            attention = {}
+        attention["notifications"] = False
+        attention["sound"] = False
+        cli["attention"] = attention
+        cli_after = json.dumps(cli, indent=2, ensure_ascii=False) + "\n"
+        if cli_after != cli_before:
+            if cli_existed:
+                backup(cli_path)
+            os.makedirs(root, exist_ok=True)
+            with open(cli_path, "w", encoding="utf-8") as f:
+                f.write(cli_after)
+            changed = True
+
+    return changed, clip_count
 
 
 def install_island_config(force=False):
@@ -201,6 +312,32 @@ def enable_sidebar_toggles_once():
     return False
 
 
+def enable_agent_indicator_once():
+    """One-time migration: add the OpenCode agent pill indicator to existing configs."""
+    marker = os.path.join(HOME, ".local", "state", "omarchy", "dynamic-island", "agent-indicator-v1")
+    if os.path.exists(marker):
+        return False
+    os.makedirs(os.path.dirname(marker), exist_ok=True)
+    with open(marker, "w", encoding="utf-8") as f:
+        f.write("nik.agent indicator default migrated\n")
+    path = os.path.join(OMARCHY, "dynamic-island.json")
+    if not os.path.isfile(path):
+        return False
+    cfg = load_json(path, None)
+    if cfg is None:
+        return False
+    indicators = cfg.get("indicators")
+    if not isinstance(indicators, list):
+        indicators = []
+    if "nik.agent" not in indicators:
+        backup(path)
+        indicators.append("nik.agent")
+        cfg["indicators"] = indicators
+        save_json(path, cfg)
+        return True
+    return False
+
+
 def restart_shell():
     import subprocess
     for name in ("omarchy-restart-shell", "omarchy-refresh-shell"):
@@ -219,20 +356,31 @@ def restart_shell():
 def install_keybind():
     path = os.path.join(HOME, ".config", "hypr", "bindings.lua")
     if not os.path.exists(path):
-        return False
-    marker = "bar-toggle.sh"
+        return []
     text = open(path, encoding="utf-8").read()
-    if marker in text:
-        return False
-    backup(path)
+    additions = []
     toggle = os.path.join(PLUGINS_DST, "nik.dynamic-island", "bar-toggle.sh")
-    block = (
-        "\n-- Dynamic Island / Omarchy bar toggle\n"
-        f'o.rebind("SUPER + ALT + I", "Toggle Dynamic Island / Omarchy bar", "{toggle} toggle")\n'
-    )
+    if "bar-toggle.sh" not in text:
+        additions.append(
+            "\n-- Dynamic Island / Omarchy bar toggle\n"
+            f'o.rebind("SUPER + ALT + I", "Toggle Dynamic Island / Omarchy bar", "{toggle} toggle")\n'
+        )
+    if "omarchy-shell shell toggle nik.updates" not in text:
+        additions.append(
+            "\n-- Available updates quickview panel\n"
+            'o.bind("SUPER + U", "Available updates", "omarchy-shell shell toggle nik.updates")\n'
+        )
+    if not additions:
+        return []
+    backup(path)
     with open(path, "a", encoding="utf-8") as f:
-        f.write(block)
-    return True
+        f.write("".join(additions))
+    labels = []
+    if any("bar-toggle.sh" in block for block in additions):
+        labels.append("SUPER + ALT + I bar toggle")
+    if any("nik.updates" in block for block in additions):
+        labels.append("SUPER + U updates panel")
+    return labels
 
 
 def main():
@@ -250,12 +398,18 @@ def main():
         print("Kept existing ~/.config/omarchy/dynamic-island.json")
     if enable_sidebar_toggles_once():
         print("Enabled sidebarToggles in ~/.config/omarchy/dynamic-island.json (one-time migration)")
+    if enable_agent_indicator_once():
+        print("Added nik.agent indicator to ~/.config/omarchy/dynamic-island.json (one-time migration)")
     if patch_shell():
         print("Patched ~/.config/omarchy/shell.json")
-    if install_keybind():
-        print("Added SUPER + ALT + I toggle to ~/.config/hypr/bindings.lua")
+    keybinds = install_keybind()
+    if keybinds:
+        print("Added keybindings to ~/.config/hypr/bindings.lua: " + ", ".join(keybinds))
     if install_skill():
         print("Installed dynamic-island OpenCode skill")
+    sounds_changed, clips = install_agent_sounds()
+    if sounds_changed:
+        print(f"Installed agent-sounds OpenCode plugin and {clips} clips")
     if not args.no_restart:
         restart_shell()
     print("Done.")

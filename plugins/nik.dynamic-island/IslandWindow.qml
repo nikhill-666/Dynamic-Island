@@ -96,6 +96,7 @@ PanelWindow {
   readonly property bool showTilingAutoHide: !!(islandConfig && islandConfig.tilingAutoHide === true)
   readonly property bool showSidebarToggles: !!(islandConfig && islandConfig.sidebarToggles === true)
   readonly property bool showGlitchEffects: !(islandConfig && islandConfig.glitchEffects === false)
+  readonly property bool showVpnWarning: !(islandConfig && islandConfig.vpnWarning === false)
   readonly property bool showSystemIndicators: !win.showSidebarToggles
   onShowSystemIndicatorsChanged: if (!win.showSystemIndicators) win.indicatorHoverKey = ""
   property bool pillRevealed: false
@@ -368,7 +369,7 @@ PanelWindow {
   readonly property bool anySystemIndicatorActive:
     systemIndicators.stayAwake || systemIndicators.dnd
     || systemIndicators.nightLight || systemIndicators.recording
-    || !systemIndicators.vpnConnected
+    || (win.showVpnWarning && !systemIndicators.vpnConnected)
 
   // ---- pill notifications -------------------------------------------------
   // Snapshots pushed by the nik.notifications service (newest first), plus
@@ -747,6 +748,7 @@ PanelWindow {
       dockAutoCycleOn: !!(islandConfig && islandConfig.dockAutoCycle === true)
       sidebarTogglesOn: win.showSidebarToggles
       glitchEffectsOn: win.showGlitchEffects
+      vpnWarningOn: win.showVpnWarning
       saveOption: win.saveOption
       onCheckOpenCodeRequested: win.runOpenCodeCheck(false)
     }
@@ -2283,6 +2285,7 @@ PanelWindow {
               recording: systemIndicators.recording
               vpn: systemIndicators.vpn
               vpnConnected: systemIndicators.vpnConnected
+              vpnWarning: win.showVpnWarning
               hoveredKey: ""
             }
           }
@@ -2665,6 +2668,7 @@ PanelWindow {
       recording: systemIndicators.recording
       vpn: systemIndicators.vpn
       vpnConnected: systemIndicators.vpnConnected
+      vpnWarning: win.showVpnWarning
       hoveredKey: win.indicatorHoverKey
       Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
     }

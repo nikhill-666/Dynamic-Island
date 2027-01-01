@@ -1,0 +1,61 @@
+#!/bin/bash
+# Cancel an update that is still waiting for the fingerprint.
+#
+# The panel starts update-run with setsid, but util-linux's script opens a fresh
+# session for the PTY it runs, so the sudo behind it is not in the runner's
+# process group. Walk the tree from the runner first, signal all of it, then
+# KILL what ignored TERM, and write the final status here: the runner can be
+# killed mid-trap, and a cancelled prompt must never read as still waiting.
+#
+# The fingerprint marker is written the moment sudo accepts a print and before
+# the update starts. If it exists, it is too late to cancel: exit 1 and let the
+# update run rather than kill it halfway through.
+
+set -u
+
+DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/nik.updates"
+auth_mark="$state/fingerprint-ok"
+
+[[ -e $auth_mark ]] && exit 1
+
+pid=$(cat "$state/runner.pid" 2>/dev/null || true)
+case "$pid" in
+  '' | *[!0-9]*) exit 1 ;;
+esac
+
+started=$(sed -n 's/.*"started":\([0-9][0-9]*\).*/\1/p' "$state/status.json" 2>/dev/null)
+started=${started:-0}
+
+descendants() {
+  local parent="$1" child
+  for child in $(pgrep -P "$parent" 2>/dev/null); do
+    descendants "$child"
+    printf '%s\n' "$child"
+  done
+}
+
+mapfile -t tree < <(descendants "$pid")
+
+# A print that landed while the tree was being walked wins: leave it alone.
+[[ -e $auth_mark ]] && exit 1
+
+kill -TERM "${tree[@]}" "$pid" 2>/dev/null
+
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 0.1
+  alive=0
+  for p in "${tree[@]}" "$pid"; do
+    if kill -0 "$p" 2>/dev/null; then alive=1; break; fi
+  done
+  (( alive )) || break
+done
+
+for p in "${tree[@]}" "$pid"; do
+  kill -KILL "$p" 2>/dev/null || true
+done
+
+"$DIR/status-set" error "$started" "$(date +%s)" 2 "Authorization cancelled"
+rm -f "$state/runner.pid" "$auth_mark"
+notify-send -a "Available Updates" "Update cancelled" "Nothing was changed." 2>/dev/null || true
+exit 0

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Only the update runner sees this wrapper. Forcing -A means every sudo in the
+# update (authorisation, the keepalive, pacman, firmware, AUR installs) asks the
+# askpass helper instead of an invisible password prompt. The helper refuses,
+# so a missed fingerprint aborts cleanly before anything is changed.
+exec /usr/bin/sudo -A "$@"

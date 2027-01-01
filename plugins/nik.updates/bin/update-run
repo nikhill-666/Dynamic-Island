@@ -1,0 +1,117 @@
+#!/bin/bash
+# Run the standard Omarchy update from the panel.
+#
+# Authorization has two shapes, both invisible:
+#
+#   fingerprint — the panel stays open and the runner works in a PTY. The
+#     authorization and the update share that PTY: sudo records its timestamp
+#     per terminal, so a watcher outside omarchy-update's PTY can never see the
+#     print land. Inside the PTY the runner authorizes once, flips the panel to
+#     In Progress, and hands the warm timestamp to omarchy-update. Logging is
+#     handled here, so OMARCHY_UPDATE_LOGGED stops omarchy-update from opening
+#     a second PTY (which would lose the timestamp).
+#
+#   password — no usable fingerprint (no reader, no print enrolled, or PAM is
+#     not asking fprintd). sudo asks bin/askpass-gui, which publishes a request
+#     the panel turns into a themed password field; the password travels to
+#     sudo over a private FIFO, never a terminal and never an argument.
+#
+# The process is started with setsid by the panel, so the shell restart in the
+# middle of an update does not take the update down with it.
+
+set -u
+
+DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/nik.updates"
+LOG="$STATE/update.log"
+mkdir -p "$STATE" || exit 1
+
+notify() {
+  notify-send -a "Available Updates" "$@" 2>/dev/null || true
+}
+
+if "$DIR/update-running"; then
+  notify "An update is already running"
+  exit 1
+fi
+
+# One runner at a time across the whole run, including the authorization wait
+# before omarchy-update takes its own lock.
+exec 9>>"$STATE/runner.lock"
+if ! flock -n 9; then
+  notify "An update is already running"
+  exit 1
+fi
+
+auth="${NIK_UPDATES_AUTH:-}"
+[[ -n $auth ]] || auth=$("$DIR/auth-mode")
+case "$auth" in
+  fingerprint|password) ;;
+  *) auth=password ;;
+esac
+
+: >"$LOG"
+started=$(date +%s)
+auth_mark="$STATE/fingerprint-ok"
+rm -f "$auth_mark"
+printf '%s\n' "$$" >"$STATE/runner.pid"
+cancelled=0
+
+cleanup_runner() {
+  rm -f "$STATE/runner.pid" "$auth_mark"
+}
+trap cleanup_runner EXIT
+# Esc during the authorization wait asks this runner to stop. The marker says
+# whether authorization already landed: after that point a stray TERM is not a
+# cancellation and the normal result below stands.
+trap '[[ -e $auth_mark ]] || cancelled=1' TERM INT HUP
+
+export PATH="$DIR:$PATH"
+export SUDO_ASKPASS_REQUIRE=force
+export OMARCHY_UPDATE_UNATTENDED=1
+export OMARCHY_UPDATE_LOGGED=1
+export NIK_UPDATES_DIR="$DIR"
+export NIK_UPDATES_STATE="$STATE"
+export NIK_UPDATES_STARTED="$started"
+export NIK_UPDATES_AUTH="$auth"
+
+if [[ $auth == fingerprint ]]; then
+  "$DIR/status-set" started "$started" 0 0 "Waiting for fingerprint"
+  # The wrapper forces every sudo in the update through the refusing askpass
+  # helper, so a missed print aborts cleanly instead of falling back to an
+  # invisible password prompt.
+  export SUDO_ASKPASS="$DIR/askpass"
+  notify "Update started" "Touch the fingerprint sensor to authorize."
+else
+  "$DIR/status-set" started "$started" 0 0 "Waiting for password"
+  # Same wrapper the fingerprint path uses: every sudo in the update gets -A,
+  # so it reaches askpass-gui instead of prompting on the invisible PTY.
+  export SUDO_ASKPASS="$DIR/askpass-gui"
+  notify "Update started" "Enter your password in the panel to authorize."
+fi
+
+# A PTY for the whole session: authorize, then update, both on the same tty.
+# The typescript path stays /tmp/omarchy-update.log because omarchy-update's
+# own failure analyser reads it; the same output is mirrored into our log.
+script -qefc "$(printf '%q ' "$DIR/update-session")" /tmp/omarchy-update.log >>"$LOG" 2>&1
+code=$?
+finished=$(date +%s)
+
+if (( cancelled )); then
+  "$DIR/status-set" error "$started" "$finished" 2 "Authorization cancelled"
+  notify "Update cancelled" "Nothing was changed."
+  exit 2
+elif (( code == 0 )); then
+  "$DIR/status-set" completed "$started" "$finished" 0 "Update complete"
+  notify "Update finished" "The system is up to date."
+elif (( code == 2 )); then
+  if [[ $auth == fingerprint ]]; then
+    "$DIR/status-set" error "$started" "$finished" 2 "Fingerprint not accepted"
+  else
+    "$DIR/status-set" error "$started" "$finished" 2 "Password not accepted"
+  fi
+else
+  "$DIR/status-set" error "$started" "$finished" "$code" "Details in update.log"
+  notify --urgency=critical "Update did not finish" "Details: $LOG"
+fi
+exit "$code"

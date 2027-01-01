@@ -1,0 +1,42 @@
+#!/bin/bash
+# sudo's askpass helper for the password path. It does not draw anything: it
+# publishes a request the panel polls, then reads the password from a private
+# FIFO the panel writes to. Nothing secret is ever an argument or on disk.
+#
+# Fingerprint mode never reaches this helper; bin/askpass (the refusing one)
+# handles that path so a missed print cannot fall through to a hidden prompt.
+
+set -u
+
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/nik.updates"
+umask 077
+mkdir -p "$STATE" || exit 1
+
+token=$(cat /proc/sys/kernel/random/uuid 2>/dev/null) ||
+  token="$$-$RANDOM-$(date +%s)"
+fifo="$STATE/askpass.$token.fifo"
+request="$STATE/askpass.request"
+
+cleanup() {
+  rm -f "$request" "$fifo"
+}
+trap cleanup EXIT
+rm -f "$request" "$fifo"
+
+mkfifo -m 600 "$fifo" || exit 1
+
+# The panel watches this path and opens its password field. Atomic replace, so
+# a poll never reads a half-written token.
+printf '%s\n' "$token" >"$request.tmp" && mv -f "$request.tmp" "$request" ||
+  exit 1
+
+# The panel is normally already open; this is the fallback for a closed one.
+notify-send -a "Available Updates" "Password needed" \
+  "Enter your password in the Available Updates panel." 2>/dev/null || true
+
+# No writer ever appears when the panel is closed: give up rather than hold
+# the update (and sudo) open forever.
+password=$(timeout 180 cat -- "$fifo") || exit 1
+[[ -n $password ]] || exit 1
+
+printf '%s\n' "$password"

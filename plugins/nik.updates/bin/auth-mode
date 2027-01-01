@@ -1,0 +1,38 @@
+#!/bin/bash
+# Print how the update will be authorized: "fingerprint" or "password".
+#
+# Fingerprint is possible only when all of these hold: a reader is present, the
+# sudo PAM stack actually asks fprintd, and the user has a print enrolled. Any
+# one missing falls back to the password, which every system can do.
+
+set -u
+
+password() {
+  echo password
+  exit 0
+}
+
+fingerprint() {
+  echo fingerprint
+  exit 0
+}
+
+# No reader at all (or the detector does not exist on an older system).
+command -v omarchy-hw-fingerprint >/dev/null 2>&1 || password
+omarchy-hw-fingerprint >/dev/null 2>&1 || password
+
+# A reader without pam_fprintd in the sudo stack never gets asked for a print.
+if ! grep -Eq 'pam_fprintd\.so' /etc/pam.d/sudo 2>/dev/null &&
+  ! grep -Eq 'pam_fprintd\.so' /etc/pam.d/system-auth 2>/dev/null; then
+  password
+fi
+
+# A configured reader with no enrolled print would only fail the print prompt.
+if command -v fprintd-list >/dev/null 2>&1; then
+  # The daemon may be slow to activate; an answer we cannot get is no answer.
+  user=$(id -un 2>/dev/null) || password
+  prints=$(timeout 5 fprintd-list "$user" 2>/dev/null) || password
+  grep -q '^ *- #' <<<"$prints" || password
+fi
+
+fingerprint

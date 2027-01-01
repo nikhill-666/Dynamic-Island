@@ -1,0 +1,18 @@
+#!/bin/sh
+# Print the current askpass token, or exit 1 when no prompt is waiting.
+# Silent on purpose: the panel polls this while an update is starting, and a
+# missing request is an ordinary answer.
+#
+# The FIFO check makes a request left behind by a crashed run invisible: without
+# its pipe no answer could reach sudo anyway.
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/nik.updates"
+[ -r "$state/askpass.request" ] || exit 1
+
+token=$(head -n 1 "$state/askpass.request")
+case "$token" in
+  ''|*[!A-Za-z0-9._-]*) exit 1 ;;
+esac
+
+[ -p "$state/askpass.$token.fifo" ] || exit 1
+printf '%s\n' "$token"

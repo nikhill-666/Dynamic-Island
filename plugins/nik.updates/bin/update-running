@@ -1,0 +1,19 @@
+#!/bin/sh
+# Exit 0 when an update, or its fingerprint authorization, is live; 1 otherwise.
+#
+# The runner holds its own lock from the first status write through the whole
+# update, so the panel does not mistake the fingerprint wait (before
+# omarchy-update takes its lock) for a stopped run. omarchy-update's flock is
+# still checked for runs started outside the panel.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/nik.updates"
+runner="$state/runner.lock"
+if [ -e "$runner" ] && ! flock -n "$runner" true 2>/dev/null; then
+  exit 0
+fi
+
+lock="${XDG_RUNTIME_DIR:-/tmp}/omarchy-update.lock"
+[ -e "$lock" ] || exit 1
+if ! flock -n "$lock" true 2>/dev/null; then
+  exit 0
+fi
+exit 1

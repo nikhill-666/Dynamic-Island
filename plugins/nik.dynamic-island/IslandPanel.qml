@@ -53,7 +53,7 @@ Item {
       "omarchy.bluetooth": "bluetooth",
       "omarchy.audio": "audio"
     },
-    indicators: [],
+    indicators: ["nik.agent"],
     border: false,
     shadow: true,
     dividers: true,
@@ -70,6 +70,7 @@ Item {
     dockAutoCycle: false,
     sidebarToggles: true,
     glitchEffects: true,
+    vpnWarning: true,
     opencodeFirstRunCheck: true,
     fontFamily: "",
   })
@@ -148,6 +149,7 @@ Item {
       dockAutoCycle: next.dockAutoCycle === true,
       sidebarToggles: next.sidebarToggles !== false,
       glitchEffects: next.glitchEffects !== false,
+      vpnWarning: next.vpnWarning !== false,
       opencodeFirstRunCheck: next.opencodeFirstRunCheck !== false,
       fontFamily: next.fontFamily || ""
     }
@@ -223,6 +225,7 @@ Item {
       dockAutoCycle: parsed.dockAutoCycle === true,
       sidebarToggles: parsed.sidebarToggles !== false,
       glitchEffects: parsed.glitchEffects !== false,
+      vpnWarning: parsed.vpnWarning !== false,
       opencodeFirstRunCheck: parsed.opencodeFirstRunCheck !== false,
       fontFamily: parsed.fontFamily === undefined || parsed.fontFamily === null ? "" : String(parsed.fontFamily)
     }

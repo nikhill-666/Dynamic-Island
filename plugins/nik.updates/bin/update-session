@@ -1,0 +1,44 @@
+#!/bin/bash
+# Runs inside update-run's PTY. Authorize once, tell the panel the
+# authorization landed, then let omarchy-update reuse the same sudo timestamp.
+
+set -u
+
+DIR="${NIK_UPDATES_DIR:?}"
+started="${NIK_UPDATES_STARTED:?}"
+auth="${NIK_UPDATES_AUTH:-fingerprint}"
+
+notify() {
+  notify-send -a "Available Updates" "$@" 2>/dev/null || true
+}
+
+# New PTY, so this clears only this session's record: the panel promises an
+# authorization, not a silent start.
+/usr/bin/sudo -k 2>/dev/null || true
+
+if [[ $auth == fingerprint ]]; then
+  if ! "$DIR/sudo" true; then
+    # Exit 2 is the runner's "authorization failed" signal; the parent writes
+    # that state so the message is not overwritten on the way out.
+    notify --urgency=critical "Update not started" "Fingerprint was not accepted."
+    exit 2
+  fi
+  # Tells the runner that a signal from here on is not a cancelled prompt.
+  : >"${NIK_UPDATES_STATE:?}/fingerprint-ok"
+  "$DIR/status-set" in_progress "$started" 0 0 "Updating packages"
+  notify "Fingerprint accepted" "Updating packages…"
+else
+  # The wrapper adds -A, so sudo reaches bin/askpass-gui (which asks the panel)
+  # even though this PTY is a terminal; the tty ticket it leaves is what
+  # omarchy-update's own sudo calls reuse.
+  if ! "$DIR/sudo" true; then
+    notify --urgency=critical "Update not started" "Password was not accepted."
+    exit 2
+  fi
+  # Tells the runner that a signal from here on is not a cancelled prompt.
+  : >"${NIK_UPDATES_STATE:?}/fingerprint-ok"
+  "$DIR/status-set" in_progress "$started" 0 0 "Updating packages"
+  notify "Authorized" "Updating packages…"
+fi
+
+exec omarchy-update -y

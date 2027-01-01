@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Hand the panel's password to askpass-gui over its FIFO.
+#
+#   askpass-answer <fifo>          read one line from stdin, write it
+#   askpass-answer --cancel <fifo> open and close without writing
+#
+# The FIFO path is not secret (the password only ever travels over stdin), and
+# the ownership check refuses a pipe another user planted.
+
+set -u
+
+cancel=0
+if [[ ${1:-} == --cancel ]]; then
+  cancel=1
+  shift
+fi
+
+fifo="${1:-}"
+if [[ -z $fifo || ! -p $fifo || ! -O $fifo ]]; then
+  exit 1
+fi
+
+if (( cancel == 1 )); then
+  # Opening for write and closing immediately gives askpass-gui an empty read.
+  : >"$fifo"
+  exit 0
+fi
+
+IFS= read -r password || true
+[[ -n $password ]] || exit 1
+
+printf '%s\n' "$password" >"$fifo"

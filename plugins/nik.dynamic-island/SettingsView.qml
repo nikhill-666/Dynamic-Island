@@ -27,6 +27,7 @@ Item {
   property bool dockAutoCycleOn: false
   property bool sidebarTogglesOn: false
   property bool glitchEffectsOn: true
+  property bool vpnWarningOn: true
   property string activeTab: "pill"
   property string fontFamily: Style.font.family
   property string selectedFont: ""
@@ -516,6 +517,22 @@ Item {
       width: parent.width
       textFormat: Text.PlainText
       text: "Shows the toggle rail on the left side bar and hides the expanded status strip; active toggles stay beside the clock when minimized."
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      wrapMode: Text.WordWrap
+    }
+
+    ToggleRow {
+      label: "FLASHING VPN WARNING"
+      value: root.vpnWarningOn
+      onToggled: root.applyOption("vpnWarning", !root.vpnWarningOn)
+    }
+
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      text: "Pulses a red VPN glyph in the collapsed pill while the VPN is disconnected. Turn off to hide that warning; the expanded status strip keeps the VPN toggle."
       color: root.muted
       font.family: root.fontFamily
       font.pixelSize: Style.font.caption

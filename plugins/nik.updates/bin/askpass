@@ -1,0 +1,5 @@
+#!/bin/sh
+# Reached only when the fingerprint did not complete. The GUI never has a
+# password to give, and an invisible prompt would hang the update forever, so
+# refuse and let sudo fail.
+exit 1

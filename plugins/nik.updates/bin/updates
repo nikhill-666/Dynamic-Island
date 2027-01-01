@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Read-only update check for the Omarchy updates panel.
+
+Runs `checkupdates` (a temporary sync database, removed afterwards) and
+`yay -Qua` (AUR RPC), then prints one JSON object. Nothing is installed,
+upgraded or written to the system database; both commands only answer a
+question.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+TIMEOUT = 120
+# "name old-version -> new-version", which is what both checkupdates and
+# yay -Qua print. Package names and versions never contain whitespace.
+LINE = re.compile(r"^(\S+)\s+(\S+)\s+->\s+(\S+)\s*$")
+
+
+def run(argv, ok_codes):
+    """Return (packages, error). Timeouts are reported, not raised."""
+    env = dict(os.environ)
+    env["NO_COLOR"] = "1"
+    env["LC_ALL"] = "C"
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True,
+                              timeout=TIMEOUT, env=env)
+    except subprocess.TimeoutExpired:
+        return [], f"{argv[0]} timed out after {TIMEOUT}s"
+    except OSError as exc:
+        return [], f"{argv[0]}: {exc}"
+
+    packages = []
+    for line in proc.stdout.splitlines():
+        match = LINE.match(line.strip())
+        if match:
+            packages.append({"name": match.group(1),
+                             "from": match.group(2),
+                             "to": match.group(3)})
+    if proc.returncode not in ok_codes and not packages:
+        detail = (proc.stderr or proc.stdout).strip().splitlines()
+        return [], f"{argv[0]}: {detail[-1] if detail else f'exit {proc.returncode}'}"
+    return packages, ""
+
+
+def main():
+    repo, repo_error = ([], "")
+    if shutil.which("checkupdates"):
+        # checkupdates exits 2 when there is nothing to do. A failed download
+        # is worth one quiet retry: the databases are on a network that can
+        # hiccup, and "could not check" is a poor answer to a transient blip.
+        repo, repo_error = run(["checkupdates", "--nocolor"], (0, 2))
+        if repo_error and not repo:
+            time.sleep(2)
+            repo, repo_error = run(["checkupdates", "--nocolor"], (0, 2))
+    else:
+        repo_error = "checkupdates is not installed (pacman-contrib)"
+
+    aur, aur_error = ([], "")
+    if shutil.which("yay"):
+        # yay exits 1 when no AUR package has an update.
+        aur, aur_error = run(["yay", "-Qua", "--color=never"], (0, 1, 2))
+
+    # An AUR package that also comes from a configured repository is listed by
+    # checkupdates already; show it once, under Repository.
+    seen = {package["name"] for package in repo}
+    aur = [package for package in aur if package["name"] not in seen]
+
+    repo.sort(key=lambda p: p["name"].lower())
+    aur.sort(key=lambda p: p["name"].lower())
+
+    json.dump({
+        "checked": int(time.time()),
+        "repo": repo,
+        "aur": aur,
+        "errors": [error for error in (repo_error, aur_error) if error],
+    }, sys.stdout, ensure_ascii=False)
+    sys.stdout.write("\n")
+
+
+if __name__ == "__main__":
+    main()
