@@ -1053,7 +1053,7 @@ Item {
     root.dockDustOn = !(obj && obj.dockDust === false)
     root.dockCavaOn = !(obj && obj.dockCava === false)
     root.dockAutoCycle = !!(obj && obj.dockAutoCycle === true)
-    root.sidebarToggles = !!(obj && obj.sidebarToggles === true)
+    root.sidebarToggles = !(obj && obj.sidebarToggles === false)
     root.glitchEffects = !(obj && obj.glitchEffects === false)
     root.normalizeCenterGroup()
   }
@@ -1076,7 +1076,7 @@ Item {
       root.dockDustOn = true
       root.dockCavaOn = true
       root.dockAutoCycle = false
-      root.sidebarToggles = false
+      root.sidebarToggles = true
       root.glitchEffects = true
       root.centerGroup = "stocks"
     }

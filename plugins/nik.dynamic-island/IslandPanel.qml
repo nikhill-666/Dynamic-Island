@@ -68,8 +68,9 @@ Item {
     dockDust: true,
     dockCava: true,
     dockAutoCycle: false,
-    sidebarToggles: false,
+    sidebarToggles: true,
     glitchEffects: true,
+    opencodeFirstRunCheck: true,
     fontFamily: "",
   })
 
@@ -145,8 +146,9 @@ Item {
       dockDust: next.dockDust !== false,
       dockCava: next.dockCava !== false,
       dockAutoCycle: next.dockAutoCycle === true,
-      sidebarToggles: next.sidebarToggles === true,
+      sidebarToggles: next.sidebarToggles !== false,
       glitchEffects: next.glitchEffects !== false,
+      opencodeFirstRunCheck: next.opencodeFirstRunCheck !== false,
       fontFamily: next.fontFamily || ""
     }
     configFile.setText(JSON.stringify(payload, null, 2) + "\n")
@@ -219,8 +221,9 @@ Item {
       dockDust: parsed.dockDust !== false,
       dockCava: parsed.dockCava !== false,
       dockAutoCycle: parsed.dockAutoCycle === true,
-      sidebarToggles: parsed.sidebarToggles === true,
+      sidebarToggles: parsed.sidebarToggles !== false,
       glitchEffects: parsed.glitchEffects !== false,
+      opencodeFirstRunCheck: parsed.opencodeFirstRunCheck !== false,
       fontFamily: parsed.fontFamily === undefined || parsed.fontFamily === null ? "" : String(parsed.fontFamily)
     }
   }

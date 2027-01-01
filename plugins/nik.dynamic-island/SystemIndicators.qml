@@ -80,7 +80,14 @@ Item {
     if (key === "stayAwake") {
       Quickshell.execDetached(["omarchy-shell", "idle", "toggle"])
     } else if (key === "dnd") {
-      Quickshell.execDetached(["omarchy-shell", "notifications", "toggleDnd"])
+      // Prefer the in-shell IPC registry so the toggle does not depend on the
+      // omarchy-shell CLI/PATH being available; fall back to the CLI.
+      var res = IpcRegistry.call("notifications", "toggleDnd", [])
+      if (res && res.ran) {
+        root.dnd = String(res.output || "").trim() === "on"
+      } else {
+        Quickshell.execDetached(["omarchy-shell", "notifications", "toggleDnd"])
+      }
     } else if (key === "nightLight") {
       Quickshell.execDetached(["omarchy-shell", "nightlight", "toggle"])
     } else if (key === "recording") {

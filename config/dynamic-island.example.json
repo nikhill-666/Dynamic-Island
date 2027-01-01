@@ -34,7 +34,7 @@
   "dockDust": true,
   "dockCava": true,
   "dockAutoCycle": false,
-  "sidebarToggles": false,
+  "sidebarToggles": true,
   "glitchEffects": true,
   "opencodeFirstRunCheck": true,
   "fontFamily": ""

@@ -139,7 +139,7 @@ Switch bars at any time with `SUPER + ALT + I`, or:
 Create a NetworkManager WireGuard profile on the new machine (e.g. `nmcli connection import type wireguard file /path/to/tunnel.conf`) or a `wg-quick` profile in `/etc/wireguard/`. The pill's network/VPN indicator and `remco.wireguard` read NetworkManager state, so no provider-specific client is needed.
 
 ## Customizing
-- Island config (hot-reloads on save): `~/.config/omarchy/dynamic-island.json` — template in `config/dynamic-island.example.json`
+- Island config (hot-reloads on save): `~/.config/omarchy/dynamic-island.json` — template in `config/dynamic-island.example.json` (left toggle rail is on by default via `sidebarToggles: true`; its bell toggles Do Not Disturb)
 - Bar layout / enabled plugins: `~/.config/omarchy/shell.json`
 - Right sidebar placeholders: `plugins/nik.bottom-bar/RightNet.qml` (`1`) and `plugins/nik.bottom-bar/RightHomelab.qml` (`2`)
 - Wi-Fi / internet latency panel: `plugins/nik.dynamic-island/NetworkView.qml` (probes `1.1.1.1` by default; no homelab hosts)
