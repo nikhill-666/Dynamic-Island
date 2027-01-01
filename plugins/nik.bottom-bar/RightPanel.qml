@@ -67,12 +67,38 @@ PanelWindow {
     }
   }
 
-  Behavior on reveal {
-    NumberAnimation {
-      duration: root.panelOpen ? 360 : 300
-      easing.type: root.panelOpen ? Easing.OutBack : Easing.InBack
-      easing.overshoot: root.panelOpen ? 1.7 : 1.6
+  NumberAnimation {
+    id: panelRevealAnim
+    target: root
+    property: "reveal"
+    duration: 360
+    easing.type: Easing.OutBack
+    easing.overshoot: 1.7
+  }
+
+  function animateReveal(opening) {
+    panelRevealAnim.stop()
+    var fromValue = root.reveal
+    panelRevealAnim.from = fromValue
+    panelRevealAnim.to = opening ? 1 : 0
+    if (opening && fromValue >= 0.98) {
+      panelRevealAnim.duration = 220
+      panelRevealAnim.easing.type = Easing.OutCubic
+    } else if (opening) {
+      panelRevealAnim.duration = 360
+      panelRevealAnim.easing.type = Easing.OutBack
+      panelRevealAnim.easing.overshoot = 1.7
+    } else {
+      panelRevealAnim.duration = 300
+      panelRevealAnim.easing.type = Easing.InBack
+      panelRevealAnim.easing.overshoot = 1.6
     }
+    panelRevealAnim.start()
+  }
+
+  onPanelOpenChanged: {
+    animateReveal(root.panelOpen)
+    if (root.panelOpen) closeTimer.stop()
   }
 
   HoverHandler {
@@ -102,6 +128,7 @@ PanelWindow {
     if (!root.active) {
       root.panelOpen = false
       root.pinned = false
+      panelRevealAnim.stop()
       root.reveal = 0
       openTimer.stop()
       closeTimer.stop()
@@ -112,6 +139,7 @@ PanelWindow {
     if (root.panel === "disabled") {
       root.panelOpen = false
       root.pinned = false
+      panelRevealAnim.stop()
       root.reveal = 0
     }
   }
