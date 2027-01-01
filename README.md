@@ -101,7 +101,7 @@ curl -fsSL https://opencode.ai/v2/install | bash
 | `pacman-contrib` (`checkupdates`) | Repository updates listed by `nik.updates` |
 | `yay` (optional) | AUR updates listed by `nik.updates` |
 | `fastfetch` | System profile shown on the MU/TH/UR about screen and Fastfetch right panel |
-| `ffmpeg`, `python3`, `imagemagick`; `aether` / `matugen` optional | Wallpaper picker theme derivation. On a fresh Omarchy without Aether/matugen, the bundled Python palette fallback recolours the shell and apps from the wallpaper. |
+| `aether` (`omarchy/aether`) | Wallpaper picker theme derivation. Deploy installs it automatically when missing (`omarchy pkg add aether`). |
 | `hyprctl` (Hyprland) | OpenCode agent focus detection for attention cues |
 | `git` | Git Status right panel (pull/deploy) |
 | `python3`, `jq`, `curl` | Weather/calendar helpers and `bar-toggle.sh` |
@@ -156,7 +156,7 @@ The `OC` button in the expanded pill opens local stats (today + 7-day tokens, pr
 
 `wallhaven-vp2w7m.png`, `wallhaven-x62ovv.jpg`, `wallhaven-x6pd8z.jpg`, `wallhaven-xekydd.jpg`, `wallhaven-yq9o8l.jpg`
 
-Choosing a card sets the wallpaper and recolours the desktop from its palette. It uses Aether when installed, then matugen, then a bundled pure-Python/ffmpeg fallback so UI colours update even on a fresh Omarchy with neither tool installed. It also includes Local, Favourites and Wallhaven sources.
+Choosing a card sets the wallpaper and recolours the desktop from its palette through **Aether**, Omarchy's native wallpaper-to-theme app. The deploy script installs Aether (`omarchy pkg add aether`) if it is missing. It also includes Local, Favourites and Wallhaven sources.
 
 ## Right sidebar panels (Settings → SIDEBAR)
 

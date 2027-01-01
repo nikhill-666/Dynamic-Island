@@ -363,6 +363,30 @@ def enable_agent_indicator_once():
     return False
 
 
+def ensure_aether():
+    """Install Aether (stock Omarchy theming app) when it is missing."""
+    if shutil.which("aether"):
+        return "present"
+    import subprocess
+    candidates = []
+    if shutil.which("omarchy-pkg-add"):
+        candidates.append(["omarchy-pkg-add", "aether"])
+    if shutil.which("sudo") and shutil.which("pacman"):
+        candidates.append(["sudo", "pacman", "-S", "--needed", "--noconfirm", "aether"])
+    for cmd in candidates:
+        try:
+            print(f"Aether missing; installing with: {' '.join(cmd)}")
+            result = subprocess.run(cmd, check=False)
+        except OSError as e:
+            print(f"warning: could not run {' '.join(cmd)}: {e}", file=sys.stderr)
+            continue
+        if result.returncode == 0 and shutil.which("aether"):
+            return "installed"
+    print("warning: Aether is not installed. Install it with: omarchy pkg add aether",
+          file=sys.stderr)
+    return "missing"
+
+
 def restart_shell():
     import subprocess
     for name in ("omarchy-restart-shell", "omarchy-refresh-shell"):
@@ -445,6 +469,11 @@ def main():
     sounds_changed, clips = install_agent_sounds()
     if sounds_changed:
         print(f"Installed agent-sounds OpenCode plugin and {clips} clips")
+    aether_state = ensure_aether()
+    if aether_state == "installed":
+        print("Installed Aether for wallpaper theming")
+    elif aether_state == "missing":
+        print("Aether could not be installed; run: omarchy pkg add aether")
     if not args.no_restart:
         restart_shell()
     print("Done.")
