@@ -504,28 +504,38 @@ def enable_agent_indicator_once():
     return False
 
 
-def ensure_aether():
-    """Install Aether (stock Omarchy theming app) when it is missing."""
-    if shutil.which("aether"):
+def ensure_command(command, package, label):
+    """Install a required Arch package (via Omarchy's helper) when missing."""
+    if shutil.which(command):
         return "present"
     import subprocess
     candidates = []
     if shutil.which("omarchy-pkg-add"):
-        candidates.append(["omarchy-pkg-add", "aether"])
+        candidates.append(["omarchy-pkg-add", package])
     if shutil.which("sudo") and shutil.which("pacman"):
-        candidates.append(["sudo", "pacman", "-S", "--needed", "--noconfirm", "aether"])
+        candidates.append(["sudo", "pacman", "-S", "--needed", "--noconfirm", package])
     for cmd in candidates:
         try:
-            print(f"Aether missing; installing with: {' '.join(cmd)}")
+            print(f"{label} missing; installing with: {' '.join(cmd)}")
             result = subprocess.run(cmd, check=False)
         except OSError as e:
             print(f"warning: could not run {' '.join(cmd)}: {e}", file=sys.stderr)
             continue
-        if result.returncode == 0 and shutil.which("aether"):
+        if result.returncode == 0 and shutil.which(command):
             return "installed"
-    print("warning: Aether is not installed. Install it with: omarchy pkg add aether",
+    print(f"warning: {label} is not installed. Install it with: omarchy pkg add {package}",
           file=sys.stderr)
     return "missing"
+
+
+def ensure_aether():
+    """Install Aether (stock Omarchy theming app) when it is missing."""
+    return ensure_command("aether", "aether", "Aether")
+
+
+def ensure_cava():
+    """Install cava (dock/media audio visualizer) when it is missing."""
+    return ensure_command("cava", "cava", "cava")
 
 
 def install_uninstaller():
@@ -629,6 +639,11 @@ def main():
         print("Installed Aether for wallpaper theming")
     elif aether_state == "missing":
         print("Aether could not be installed; run: omarchy pkg add aether")
+    cava_state = ensure_cava()
+    if cava_state == "installed":
+        print("Installed cava for the dock/media visualizer")
+    elif cava_state == "missing":
+        print("cava could not be installed; run: omarchy pkg add cava")
     install_uninstaller()
     pam_state = ensure_lock_pam()
     if pam_state == "configured":

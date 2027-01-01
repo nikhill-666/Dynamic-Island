@@ -94,7 +94,7 @@ curl -fsSL https://opencode.ai/v2/install | bash
 | Dependency | Used by |
 | --- | --- |
 | `wireguard-tools` (`wg`, `wg-quick`), NetworkManager (`nmcli`) | WireGuard remote-assistance tunnel; VPN toggle in the pill/left rail; `remco.wireguard` |
-| `cava` | Audio visualizer in the dock and media popout |
+| `cava` | Audio visualizer in the dock and media popout; deploy installs it if missing (`omarchy pkg add cava`) |
 | `playerctl` | Media controls/metadata |
 | `lm_sensors` (`sensors`) | Temperature in the dock |
 | `upower` | Battery details (laptops) |
