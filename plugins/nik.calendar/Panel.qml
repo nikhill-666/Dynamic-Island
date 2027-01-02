@@ -560,7 +560,6 @@ Panel {
     root.notifiedEventKeys = updated
     var note = Model.reminderSummary(due)
     root.sendDesktopNotification(note.title, note.body)
-    root.speakReminder(note.title, note.body, due.length === 1 ? due[0].key : "")
   }
 
   function copyAgendaMarkdown() {
@@ -582,28 +581,6 @@ Panel {
     // the panel's calendar glyph. Event text reaches it on stdin: as process
     // arguments, any local user could read it in /proc/<pid>/cmdline.
     backend.call("notify", { title: String(title || "Chronica"), body: String(body || "") })
-  }
-
-  // Spoken reminder, same event text. Keyed by event so one reminder is spoken
-  // once even if the timer re-checks it; text goes over stdin, never argv.
-  Process {
-    id: spokenReminder
-    command: ["tts-alert", "calendar", "--stdin"]
-    stdinEnabled: true
-    property string payload: ""
-    onStarted: {
-      if (spokenReminder.payload !== "") spokenReminder.write(spokenReminder.payload + "\n")
-      spokenReminder.payload = ""
-    }
-  }
-
-  function speakReminder(title, body, key) {
-    var text = String(title || "").trim()
-    if (!text) return
-    var detail = String(body || "").replace(/\s+/g, " ").trim()
-    spokenReminder.payload = text + (detail ? ". " + detail : "")
-    spokenReminder.command = ["tts-alert", "calendar", "--key", "cal-" + String(key || text), "--stdin"]
-    spokenReminder.running = true
   }
 
   function openExternalUrl(url) {

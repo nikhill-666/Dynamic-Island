@@ -2,10 +2,11 @@
 
 > **`nik.calendar` fork** — this copy adds a full-app button
 > (`󰍹`) to the agenda header. It opens **Almanac**, the standalone Qt Quick
-> calendar in `~/Work/almanac`, which reads the same files and runs the same
-> `fetch-events.py --serve` backend. Settings changed in Almanac are written
-> back to the `nik.calendar` entry in `~/.config/omarchy/shell.json`, so the bar
-> and the app always agree.
+> desktop app bundled in `apps/almanac/` and installed to
+> `~/.local/bin/almanac` by the repo deploy. Almanac reads the same files and
+> runs the same `fetch-events.py --serve` backend. Settings changed in Almanac
+> are written back to the `nik.calendar` entry in
+> `~/.config/omarchy/shell.json`, so the bar and the app always agree.
 
 **Every calendar you own, in your Omarchy bar.** Google, iCloud, Proton, Outlook, Fastmail (JMAP), Nextcloud, Stalwart, or any `.ics` / `webcal` feed. Two-way on Google, JMAP and CalDAV (iCloud, Nextcloud): create, edit and delete events without leaving the desktop. Reminders, one-click meeting join, and an offline calendar when you have no account at all.
 
@@ -70,61 +71,49 @@ Follows your Omarchy theme (the shots below are three different ones). Works wit
 
 ## Installation
 
-### Stock Omarchy bar
+### With Dynamic Island
 
-Install with the Omarchy CLI:
+This fork ships with Dynamic Island and is installed from the repo root:
 
 ```bash
-omarchy plugin add https://github.com/promaaa/sync-calendar-omarchy.git --enable --yes
+./scripts/deploy.sh --local
 ```
 
-This plugin replaces the built-in `omarchy.clock`. After installing, disable
-the built-in clock, re-center the bar on the new widget, and pin it as `centerAnchor` in `~/.config/omarchy/shell.json` so the clock does not shift when hovered or resized:
+Deploy copies this folder to `~/.config/omarchy/plugins/nik.calendar`,
+enables it, wires it into `bar.layout` as the center clock, installs the
+offline setup guide, and builds the companion **Almanac** calendar app
+(`apps/almanac/` → `~/.local/bin/almanac`).
+
+To copy the plugin by hand instead:
 
 ```bash
+cp -a plugins/nik.calendar ~/.config/omarchy/plugins/nik.calendar
+mkdir -p ~/.local/share/nik.calendar
+cp plugins/nik.calendar/docs/index.html ~/.local/share/nik.calendar/setup-guide.html
+omarchy plugin validate ~/.config/omarchy/plugins/nik.calendar
+omarchy plugin enable nik.calendar
 omarchy plugin disable omarchy.clock
-omarchy bar move promaa.clock --section center
-sed -i 's/"centerAnchor": "[^"]*"/"centerAnchor": "promaa.clock"/' ~/.config/omarchy/shell.json
+omarchy bar move nik.calendar --section center
+sed -i 's/"centerAnchor": "[^"]*"/"centerAnchor": "nik.calendar"/' ~/.config/omarchy/shell.json
 ```
 
-#### Via GUI
-
-1. Open the Omarchy menu (**Super + Alt + Space**).
-2. Go to **Install > Plugins**.
-3. Paste the repository URL: `https://github.com/promaaa/sync-calendar-omarchy.git`
-4. Hit Enter.
-
-### Shibumi Shell
-
-This plugin implements Shibumi's standard Quattro widget and `KeyboardPanel`
-contracts. Its manifest also declares the `clock` semantic capability, so
-Shibumi treats it as a clock provider: activating it places it in the center
-region and replaces the built-in **Shibumi Center** group instead of showing a
-duplicate clock.
-
-1. Open the Shibumi Control Center from the Shibumi wordmark.
-2. Open **Plugins** and select **Add plugin**.
-3. Paste `https://github.com/promaaa/sync-calendar-omarchy.git`.
-4. Acknowledge the third-party plugin warning, install it, and activate
-   **Chronica** in the plugin catalog.
-
-The calendar configuration and cached event paths remain under Omarchy's XDG
-directories because Shibumi runs inside the existing Omarchy Shell process.
+This plugin replaces the built-in `omarchy.clock`; pinning it as
+`centerAnchor` keeps the clock from shifting when hovered or resized.
 
 ### Hyprland Key Bindings
 
 The panel answers IPC calls, so a key binding can open the event form or read the next event:
 
 ```bash
-omarchy-shell promaa.clock addEvent                       # open the event form for today
-omarchy-shell promaa.clock quickAdd "Gym tomorrow 7am"    # open it filled from a sentence
-omarchy-shell promaa.clock nextEvent                      # print the next event, e.g. "14:30–15:00 Standup"
+omarchy-shell nik.calendar addEvent                       # open the event form for today
+omarchy-shell nik.calendar quickAdd "Gym tomorrow 7am"    # open it filled from a sentence
+omarchy-shell nik.calendar nextEvent                      # print the next event, e.g. "14:30–15:00 Standup"
 ```
 
 For example, in `~/.config/hypr/bindings.conf`:
 
 ```
-bind = SUPER ALT, C, exec, omarchy-shell promaa.clock addEvent
+bind = SUPER ALT, C, exec, omarchy-shell nik.calendar addEvent
 ```
 
 ## Configuration
@@ -205,15 +194,18 @@ English result. It is off by default. Leave it off for a private calendar.
 
 ## Connecting a Calendar
 
-Open the panel's **Settings (`󰒓`)** and click **`󰐕`**. A terminal opens with a short guided setup:
-pick your provider, it opens the matching page of the
-**[setup guide](https://promaaa.github.io/sync-calendar-omarchy/)**, you paste the one thing it
-asks for (a Google sign-in, an iCloud app password, a Fastmail token, a link), it checks that it
-works, lets you choose calendars and saves them. You can also run it directly:
+Open the panel's **Settings (`󰒓`)** and click **`󰐕`**, or open **Settings (`s`) → Calendars**
+in Almanac. A terminal opens with a short guided setup: pick your provider, it
+opens the matching page of the offline setup guide
+(`~/.local/share/nik.calendar/setup-guide.html`), you paste the one thing it
+asks for (a Google sign-in, an iCloud app password, a Fastmail token, a link),
+it checks that it works, lets you choose calendars and saves them. To start
+with a local agenda, choose **Local calendar**. You can also run the setup
+directly:
 
 ```bash
-python3 ~/.config/omarchy/plugins/promaa.clock/setup.py          # menu
-python3 ~/.config/omarchy/plugins/promaa.clock/setup.py google   # or icloud, jmap, caldav, ics, local
+python3 ~/.config/omarchy/plugins/nik.calendar/setup.py          # menu
+python3 ~/.config/omarchy/plugins/nik.calendar/setup.py local    # or google, icloud, jmap, caldav, ics
 ```
 
 | Provider | Access | What you need |
@@ -233,13 +225,13 @@ If Google ever shows `auth_expired`, or adding an event fails with `insufficient
 ### 1. Remove the Plugin
 To remove the plugin from Omarchy:
 ```bash
-omarchy plugin remove promaa.clock --yes
+omarchy plugin remove nik.calendar --yes
 ```
 To re-enable the default clock widget and restore bar placement:
 ```bash
 omarchy plugin enable omarchy.clock
 omarchy bar move omarchy.clock --section center
-sed -i 's/"centerAnchor": "promaa.clock"/"centerAnchor": "omarchy.clock"/' ~/.config/omarchy/shell.json
+sed -i 's/"centerAnchor": "nik.calendar"/"centerAnchor": "omarchy.clock"/' ~/.config/omarchy/shell.json
 ```
 
 ### 2. Purge Token-Bearing Configuration and OAuth State
@@ -247,7 +239,7 @@ Standard plugin removal unlinks the plugin files, but intentionally retains your
 
 **Option A (Automated Purge):**
 ```bash
-python3 ~/.config/omarchy/plugins/promaa.clock/fetch-events.py --purge-data
+python3 ~/.config/omarchy/plugins/nik.calendar/fetch-events.py --purge-data
 ```
 
 **Option B (Manual Removal):**

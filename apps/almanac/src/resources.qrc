@@ -1,0 +1,24 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="Model.js">Model.js</file>
+        <file alias="components/FxPanel.qml">components/FxPanel.qml</file>
+        <file alias="components/FxButton.qml">components/FxButton.qml</file>
+        <file alias="components/FxToggle.qml">components/FxToggle.qml</file>
+        <file alias="components/FxSegment.qml">components/FxSegment.qml</file>
+        <file alias="components/FxSlider.qml">components/FxSlider.qml</file>
+        <file alias="components/FxScrollBar.qml">components/FxScrollBar.qml</file>
+        <file alias="components/FxField.qml">components/FxField.qml</file>
+        <file alias="components/FxTextArea.qml">components/FxTextArea.qml</file>
+        <file alias="components/FxIconButton.qml">components/FxIconButton.qml</file>
+        <file alias="components/FxChip.qml">components/FxChip.qml</file>
+        <file alias="components/MonthGrid.qml">components/MonthGrid.qml</file>
+        <file alias="components/AgendaRail.qml">components/AgendaRail.qml</file>
+        <file alias="components/EventDialog.qml">components/EventDialog.qml</file>
+        <file alias="components/SettingsDialog.qml">components/SettingsDialog.qml</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="backend/fetch-events.py">backend/fetch-events.py</file>
+        <file alias="backend/setup.py">backend/setup.py</file>
+        <file alias="backend/google-auth.py">backend/google-auth.py</file>
+    </qresource>
+</RCC>

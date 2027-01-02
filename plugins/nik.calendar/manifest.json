@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "nik.calendar",
   "name": "Calendar",
-  "version": "1.5.1-nik.2",
+  "version": "1.5.1-nik.3",
   "author": "Nik (fork of Chronica by promaa)",
   "license": "MIT",
   "description": "Every calendar you own, in your Omarchy bar, with a full-screen desktop app: two-way sync with Google, CalDAV, Fastmail JMAP and any .ics or webcal feed",

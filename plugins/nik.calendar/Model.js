@@ -236,45 +236,6 @@ function daysInMonth(year, month) {
   return new Date(Number(year), Number(month) + 1, 0).getDate()
 }
 
-// Days from `today` (local midnight) to the next occurrence of `day` in the
-// month. The 15th and 28th always exist; a 31st in a shorter month clamps to
-// that month's last day, which is what a recurring reminder should do.
-function daysUntilDayOfMonth(day, today) {
-  var now = today instanceof Date ? today : new Date(today)
-  if (isNaN(now.getTime())) return 0
-  var targetDay = Math.floor(Number(day))
-  if (!isFinite(targetDay) || targetDay < 1 || targetDay > 31) return 0
-  var year = now.getFullYear()
-  var month = now.getMonth()
-  var start = new Date(year, month, now.getDate())
-  var target = new Date(year, month, Math.min(targetDay, daysInMonth(year, month)))
-  if (target.getTime() < start.getTime()) {
-    var nextMonth = month + 1
-    var nextYear = year + (nextMonth > 11 ? 1 : 0)
-    nextMonth %= 12
-    target = new Date(nextYear, nextMonth, Math.min(targetDay, daysInMonth(nextYear, nextMonth)))
-  }
-  return Math.round((target.getTime() - start.getTime()) / MS_PER_DAY)
-}
-
-// The two fixed pay days, rendered as "8 DAYS" or "TODAY". Kept here so the
-// app and its tests share one definition of "next occurrence".
-function paydayCountdowns(paydays, today) {
-  var out = []
-  var list = paydays || []
-  for (var i = 0; i < list.length; i++) {
-    var entry = list[i] || {}
-    var days = daysUntilDayOfMonth(entry.day, today)
-    out.push({
-      name: String(entry.name === undefined || entry.name === null ? "" : entry.name),
-      day: Number(entry.day) || 0,
-      days: days,
-      label: days === 0 ? "TODAY" : (days === 1 ? "1 DAY" : days + " DAYS")
-    })
-  }
-  return out
-}
-
 // Share of the year already behind you: whole days completed over days in
 // the year, so January 1 reads 0% and December 31 reads 100%.
 function yearProgress(year, month, day) {
@@ -867,8 +828,6 @@ if (typeof module !== "undefined") {
     dayOfYear: dayOfYear,
     daysInYear: daysInYear,
     daysInMonth: daysInMonth,
-    daysUntilDayOfMonth: daysUntilDayOfMonth,
-    paydayCountdowns: paydayCountdowns,
     yearProgress: yearProgress,
     yearProgressPercent: yearProgressPercent,
     parseAge: parseAge,

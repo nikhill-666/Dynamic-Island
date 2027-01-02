@@ -3,9 +3,13 @@
 
 Removes:
   - all bundled Omarchy plugins and their shell.json entries
+  - the Equaliser and Almanac desktop apps and their desktop entries/icons
   - Dynamic Island config, state, keybindings and cached theme-picker state
   - the OpenCode skill, agent-sounds plugin, clips and OpenCode wiring
   - the starter wallpapers copied into ~/Wallpapers (custom files are kept)
+
+Calendar accounts, events, local events and keyring entries are user data and
+are intentionally left in place.
 
 Usage:
   uninstall.py [--yes] [--no-restart]
@@ -381,6 +385,30 @@ def cleanup_equaliser():
     return removed
 
 
+def cleanup_almanac():
+    removed = []
+    targets = (
+        os.path.join(HOME, ".local", "bin", "almanac"),
+        os.path.join(HOME, ".local", "share", "applications", "almanac.desktop"),
+        os.path.join(HOME, ".local", "share", "icons", "hicolor", "scalable", "apps", "almanac.svg"),
+        os.path.join(HOME, ".local", "share", "almanac"),
+        os.path.join(HOME, ".local", "share", "nik.calendar", "setup-guide.html"),
+    )
+    for path in targets:
+        if os.path.exists(path) or os.path.islink(path):
+            if remove_path(path):
+                removed.append(path)
+    for directory in (
+        os.path.join(HOME, ".local", "share", "nik.calendar"),
+    ):
+        try:
+            if os.path.isdir(directory) and not os.listdir(directory):
+                os.rmdir(directory)
+        except OSError:
+            pass
+    return removed
+
+
 def cleanup_state():
     marker = os.path.join(STATE, "screensaver-disabled-by-install")
     if os.path.isfile(marker):
@@ -466,6 +494,8 @@ def main():
         log(f"Removed {len(removed)} plugins: {', '.join(removed)}")
     if cleanup_equaliser():
         log("Removed Equaliser tiled app panel")
+    if cleanup_almanac():
+        log("Removed Almanac calendar app")
     cleanup_opencode()
     cleanup_state()
     cleanup_wallpapers()

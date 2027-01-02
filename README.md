@@ -6,7 +6,7 @@ It deploys onto a base Omarchy install, keeps your existing configuration backed
 
 ## Highlights
 
-- **Clean daily interface** — one top pill for time, calendar, weather, system status, media, notifications, timers and quick panels; a bottom dock with workspace, system, weather, dust and audio visualizer modules; and configurable left/right hover sidebars.
+- **Clean daily interface** — one top pill for time, calendar, weather, system status, media, notifications, timers and quick panels; a bundled full-screen Almanac calendar app; a bottom dock with workspace, system, weather, dust and audio visualizer modules; and configurable left/right hover sidebars.
 - **Agentic** — live OpenCode pill animation and spoken attention cues, an `OC` stats panel for the free Big Pickle models, a first-run OpenCode setup check, and a bundled OpenCode skill that teaches agents how to inspect and customise the environment.
 - **Extensible** — every piece is a normal Omarchy plugin under `~/.config/omarchy/plugins/`. Add a bar chip, overlay, quick-view panel or right-sidebar option without touching the core; the MU/TH/UR launcher also auto-discovers local apps you publish under `~/.local/share/applications`.
 - **Themed end to end** — wallpaper picker and live colour-palette chooser powered by Aether, theme-aware pill/panels/dock, GlitchFrame/RGB ghost effects, and a bundled Dust Motes lock screen.
@@ -34,6 +34,7 @@ It deploys onto a base Omarchy install, keeps your existing configuration backed
 A base Omarchy install is all you need — Hyprland, Quickshell, PipeWire, NetworkManager, BlueZ, the `omarchy` CLI, stock bar widgets, fonts, Aether and the system utilities used by the panels are already part of Omarchy.
 
 - **`cava`** — the only extra package. Deploy installs it automatically if missing (`omarchy pkg add cava`) and re-checks Aether in case an image omitted it.
+- **Almanac build tools** — `base-devel`, `qt6-base`, `qt6-declarative` and `qt6-wayland`; these ship with base Omarchy. Deploy uses them to build the bundled calendar app and keeps the calendar panel working even if the build cannot run.
 
 Optional extras:
 
@@ -74,8 +75,9 @@ The deploy script:
 6. Installs the `agent-sounds` OpenCode plugin and 51 spoken cues to `~/.config/opencode/`, registers it in `opencode.json` and sets `attention.notifications`/`attention.sound` off in `cli.json`
 7. Seeds missing starter wallpapers into `~/Wallpapers` and configures the Dust Motes lock screen/idle timer
 8. Installs the Equaliser tiled app to `~/.config/quickshell/equaliser/` and adds its desktop entry
-9. Installs `cava` (and ensures Aether is present) if missing and configures password PAM for the lock screen if needed
-10. Installs the uninstaller and restarts the Omarchy shell
+9. Builds the bundled Almanac calendar app to `~/.local/bin/almanac`, adds its desktop entry and icon, installs the calendar setup guide and seeds a local calendar when no calendar config exists
+10. Installs `cava` (and ensures Aether is present) if missing and configures password PAM for the lock screen if needed
+11. Installs the uninstaller and restarts the Omarchy shell
 
 ## What you get
 
@@ -177,6 +179,19 @@ The repo ships a standalone stereo L/R CAVA equaliser designed as a normal Hyprl
 - **State:** `~/.local/state/omarchy/equaliser.log` for the launch log and `/tmp/cava-eq-window-state.conf` for display settings.
 - **Dependency:** `cava` (already installed for the dock/media popout); no additional packages are required.
 
+### Almanac calendar app
+
+The repo bundles a sanitized copy of **Almanac**, a full-screen Qt Quick calendar app that shares the `nik.calendar` backend and event store with the pill and bar popup. Source lives in `apps/almanac/`; deploy builds it to `~/.local/bin/almanac` and installs its desktop entry and icon, so it also appears in the MU/TH/UR launcher and desktop menus.
+
+- **Launch:** click **ALMANAC** in the pill's calendar panel, use the monitor button in the bar clock popup, pick **Almanac** in the MU/TH/UR launcher, or run `almanac`.
+- **Calendars:** two-way sync with Google Calendar (your own OAuth app), Apple iCloud / Nextcloud / other CalDAV, Fastmail / JMAP, and `.ics` / `webcal` feeds; or use the offline **Local** calendar with no account at all.
+- **Set up calendars:** open **Settings (`s`) → Calendars** in the app, or run the guided setup: `python3 ~/.config/omarchy/plugins/nik.calendar/setup.py` (`local`, `icloud`, `google`, `jmap`, `caldav`, `ics`). It checks the connection, lets you choose calendars and writes `~/.config/omarchy/calendars.json`. Secrets go to the desktop keyring when available; otherwise the file is mode `0600`.
+- **Local agenda:** on a fresh deploy with no `calendars.json`, the installer seeds a local **Local** calendar so you can add events immediately with **New event (`n`)**. Local events live in `~/.local/state/omarchy/local-events.json`; the synced event cache both UIs read is `~/.local/state/omarchy/calendar-events.json`.
+- **Shared settings:** week start, 12/24-hour time, sync cadence, reminders and meeting links are stored in the `nik.calendar` entry in `~/.config/omarchy/shell.json`; changes in either Almanac or the bar update both.
+- **Controls:** month grid with event dots/counts, agenda rail, quick add (`Lunch tomorrow 1pm`), event create/edit/delete, calendar filters and colours, Markdown month copy, and live Omarchy theme colours. Keyboard: `n` new, `s` settings, `r` sync, `t` today, `y` copy month, arrows move, `PgUp`/`PgDn` change month, `Esc` close.
+- **Dependency:** `base-devel`, `qt6-base`, `qt6-declarative` and `qt6-wayland` (part of base Omarchy). Deploy rebuilds the binary when `apps/almanac` sources are newer; the calendar plugin keeps working if the app build is unavailable.
+- **App docs and source:** `apps/almanac/README.md`, `apps/almanac/docs/configuration.md`, `apps/almanac/docs/architecture.md`.
+
 ### Lock screen and idle (Dust Motes)
 
 The deploy script bundles and activates `nik.lock-designs`, a clone of Omarchy's `omarchy.lock` service, and disables the stock lock so only one lock service runs. It syncs the bundled designs into `~/.config/omarchy/lock-designs/` and selects **Dust Motes** (`my-dustmotes`) with the theme font in `~/.config/omarchy/lock-designs/settings.json`.
@@ -235,7 +250,7 @@ Deploy adds these only if not already present; existing bindings are backed up a
 | `nik.osd` | Volume/brightness OSD compatible with the pill |
 | `nik.bar-colors` | Theme-derived bar text colour helper |
 | `nik.timer` | Countdown timer overlay used by the pill, launcher and left bump |
-| `nik.calendar` | Clock/calendar bar widget (default clock) |
+| `nik.calendar` | Clock/calendar bar widget (default clock), shared backend and setup for the Almanac app |
 | `nik.cpu` | CPU bar chip |
 | `nik.power` | Battery/power bar chip |
 | `nik.network` | Network/Wi-Fi bar chip |
@@ -258,6 +273,7 @@ Deploy adds these only if not already present; existing bindings are backed up a
 - **State directories:** `~/.local/state/omarchy/dynamic-island/` (update notice, git/right-panel state, snapshots), `~/.local/state/nik.updates/`, `~/.local/state/omarchy/nik.theme-picker/`, `~/.local/state/opencode/agent-state.json`
 - **Add-ons:** drop a new plugin folder under `~/.config/omarchy/plugins/<id>/` with a `manifest.json` and entry point, then enable it in `shell.json` or via Settings. Overlays/panels, bar widgets and services all follow Omarchy's standard plugin model.
 - **Equaliser app source:** editable in `apps/equaliser/`; re-deploy copies it to `~/.config/quickshell/equaliser/` and refreshes its desktop entry.
+- **Almanac app source:** editable in `apps/almanac/`; re-deploy rebuilds `~/.local/bin/almanac` when sources are newer and refreshes its desktop entry/icon. Calendar accounts live in `~/.config/omarchy/calendars.json`, events in `~/.local/state/omarchy/calendar-events.json` and `~/.local/state/omarchy/local-events.json`, and the offline setup guide in `~/.local/share/nik.calendar/setup-guide.html`.
 - **Palette cache/state:** `~/.cache/nik.dynamic-island/palettes.json` and `~/.local/state/omarchy/nik.dynamic-island/palette-mode.json`.
 - **Local apps:** publish a `.desktop` file under `~/.local/share/applications` pointing at an executable in `~/.local/bin`, `~/Work`, `~/.config/quickshell` or `~/.config/omarchy/plugins` (or set `X-Muthur-App=true`); the MU/TH/UR launcher picks it up automatically.
 - **Agent docs:** `skills/dynamic-island/SKILL.md` (installed to `~/.config/opencode/skills/dynamic-island/`) documents commands, state files, panels and common tasks.
@@ -271,7 +287,7 @@ Open the pill **Settings → SHELL** tab and click **UNINSTALL COMPLETELY** (cli
 ./scripts/uninstall.sh --yes    # non-interactive
 ```
 
-The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs`, `nik.theme-picker` and `nik.muthur`), the Equaliser app (`~/.config/quickshell/equaliser/`) and its desktop entry, restores the stock Omarchy bar layout (clock/network/power widgets and OSD/notifications), re-enables the stock `omarchy.lock`, restores the original idle timers and stock screensaver toggle, strips the Dynamic Island keybindings, removes `dynamic-island.json`, `nik.muthur.json`, palette state/cache, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (custom wallpapers you added are kept). The downloaded repo folder itself is left for you to delete.
+The uninstaller removes all bundled Omarchy plugins (including `nik.lock-designs`, `nik.theme-picker` and `nik.muthur`), the Equaliser app (`~/.config/quickshell/equaliser/`) and its desktop entry, the Almanac app (`~/.local/bin/almanac`, its desktop entry/icon and bundled backend fallback) and calendar setup guide, restores the stock Omarchy bar layout (clock/network/power widgets and OSD/notifications), re-enables the stock `omarchy.lock`, restores the original idle timers and stock screensaver toggle, strips the Dynamic Island keybindings, removes `dynamic-island.json`, `nik.muthur.json`, palette state/cache, lock-designs and other state, removes the OpenCode skill plus the agent-sounds plugin/clips and their OpenCode wiring, and deletes the starter wallpapers copied into `~/Wallpapers` (custom wallpapers you added are kept). Calendar accounts, event caches, local events and keyring entries are user data and are left in place. The downloaded repo folder itself is left for you to delete.
 
 ## Troubleshooting
 

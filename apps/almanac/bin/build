@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+mkdir -p "$ROOT/build"
+cd "$ROOT/build"
+
+# qmake does not track the files listed inside the .qrc, so touch the manifest
+# to make sure QML edits are always compiled into the binary.
+touch "$ROOT/src/resources.qrc"
+
+qmake6 "$ROOT/almanac.pro"
+make -j"$(nproc)"
+
+echo "Built $ROOT/build/almanac"

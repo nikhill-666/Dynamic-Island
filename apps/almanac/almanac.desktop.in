@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Almanac
+Comment=Calendar and agenda desktop app for Omarchy — local events, CalDAV, Google, JMAP and .ics feeds
+Exec="__EXEC__"
+Icon=almanac
+Terminal=false
+Categories=Office;Calendar;Utility;
+Keywords=calendar;events;agenda;icloud;google;fastmail;caldav;ics;
+StartupWMClass=almanac
+X-Muthur-App=true
+X-Muthur-Id=almanac
+X-Muthur-Code=ALM
+X-Muthur-Description=Full-screen month and agenda with local events, CalDAV, Google, JMAP and .ics calendars.
+X-Muthur-Keywords=calendar agenda events almanac schedule diary
+X-Muthur-Source=~/.local/bin/almanac

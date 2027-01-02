@@ -285,32 +285,3 @@ test("Right-click walks layouts inside one hour cycle", () => {
   assert.ok(ring12.includes("ddd do, h:mm AP"));
   assert.ok(!ring12.includes("ddd do, HH:mm"));
 });
-
-test("Model.daysUntilDayOfMonth counts to the next occurrence", () => {
-  assert.equal(Model.daysUntilDayOfMonth(15, new Date(2026, 10, 7)), 8);
-  assert.equal(Model.daysUntilDayOfMonth(15, new Date(2026, 10, 15)), 0);
-  assert.equal(Model.daysUntilDayOfMonth(15, new Date(2026, 10, 16)), 29);
-  assert.equal(Model.daysUntilDayOfMonth(28, new Date(2026, 10, 7)), 21);
-  assert.equal(Model.daysUntilDayOfMonth(28, new Date(2026, 10, 28)), 0);
-  assert.equal(Model.daysUntilDayOfMonth(28, new Date(2026, 10, 29)), 29);
-});
-
-test("Model.daysUntilDayOfMonth clamps short months and ignores bad input", () => {
-  assert.equal(Model.daysUntilDayOfMonth(31, new Date(2026, 1, 1)), 27); // 28 Feb 2026
-  assert.equal(Model.daysUntilDayOfMonth(31, new Date(2028, 1, 1)), 28); // 29 Feb 2028
-  assert.equal(Model.daysUntilDayOfMonth(0, new Date(2026, 10, 7)), 0);
-  assert.equal(Model.daysUntilDayOfMonth(32, new Date(2026, 10, 7)), 0);
-});
-
-test("Model.paydayCountdowns labels today, tomorrow and plural days", () => {
-  const out = Model.paydayCountdowns(
-    [{ name: "Hayley's PayDay", day: 15 }, { name: "Nik's PayDay", day: 28 }],
-    new Date(2026, 10, 7)
-  );
-  assert.deepEqual(out.map(entry => [entry.name, entry.days, entry.label]), [
-    ["Hayley's PayDay", 8, "8 DAYS"],
-    ["Nik's PayDay", 21, "21 DAYS"]
-  ]);
-  assert.equal(Model.paydayCountdowns([{ name: "X", day: 7 }], new Date(2026, 10, 7))[0].label, "TODAY");
-  assert.equal(Model.paydayCountdowns([{ name: "X", day: 8 }], new Date(2026, 10, 7))[0].label, "1 DAY");
-});

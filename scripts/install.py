@@ -9,7 +9,9 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
+import tempfile
 import time
 
 HOME = os.path.expanduser("~")
@@ -589,6 +591,177 @@ def install_equaliser():
     return changed
 
 
+def install_calendar_assets():
+    """Install the setup guide and seed a local calendar on a fresh machine."""
+    changed = []
+    guide_src = os.path.join(PLUGINS_DST, "nik.calendar", "docs", "index.html")
+    guide_dst = os.path.join(HOME, ".local", "share", "nik.calendar", "setup-guide.html")
+    if os.path.isfile(guide_src):
+        same = False
+        if os.path.isfile(guide_dst):
+            try:
+                with open(guide_src, "rb") as a, open(guide_dst, "rb") as b:
+                    same = a.read() == b.read()
+            except OSError:
+                same = False
+        if not same:
+            os.makedirs(os.path.dirname(guide_dst), exist_ok=True)
+            shutil.copy2(guide_src, guide_dst)
+            changed.append("setup guide")
+    calendar_path = os.path.join(OMARCHY, "calendars.json")
+    if not os.path.exists(calendar_path):
+        save_json(calendar_path, [{
+            "name": "Local",
+            "type": "local",
+            "color": "#a6e3a1",
+            "enabled": True,
+        }])
+        try:
+            os.chmod(calendar_path, 0o600)
+        except OSError:
+            pass
+        changed.append("default local calendar")
+    return changed
+
+
+def almanac_source_mtime(src):
+    """Newest mtime among files that affect the Almanac binary."""
+    latest = 0.0
+    candidates = [os.path.join(src, "almanac.pro"), os.path.join(src, "VERSION")]
+    for root, dirs, files in os.walk(os.path.join(src, "src")):
+        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
+        for name in files:
+            if name.startswith(".") or ".bak" in name:
+                continue
+            candidates.append(os.path.join(root, name))
+    for path in candidates:
+        try:
+            latest = max(latest, os.path.getmtime(path))
+        except OSError:
+            pass
+    return latest
+
+
+def ensure_almanac_build_tools():
+    tools = [
+        ("qmake6", "qt6-base", "Qt6 qmake"),
+        ("make", "base-devel", "make"),
+        ("g++", "base-devel", "g++"),
+    ]
+    if all(shutil.which(cmd) for cmd, _pkg, _label in tools):
+        return True
+    for cmd, package, label in tools:
+        if not shutil.which(cmd) and ensure_command(cmd, package, label) == "missing":
+            return False
+    return all(shutil.which(cmd) for cmd, _pkg, _label in tools)
+
+
+def build_almanac(src):
+    """Compile apps/almanac into a temporary shadow build; return binary path."""
+    if not ensure_almanac_build_tools():
+        print("warning: Almanac build tools are missing; install qt6-base, qt6-declarative, "
+              "qt6-wayland and base-devel", file=sys.stderr)
+        return None
+    build_dir = tempfile.mkdtemp(prefix="almanac-build-")
+    try:
+        project = os.path.join(src, "almanac.pro")
+        jobs = str(max(1, os.cpu_count() or 1))
+        steps = (
+            ["qmake6", project],
+            ["make", f"-j{jobs}"],
+        )
+        for cmd in steps:
+            result = subprocess.run(cmd, cwd=build_dir, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True)
+            if result.returncode != 0:
+                tail = "\n".join(result.stdout.strip().splitlines()[-12:])
+                print(f"warning: Almanac build failed ({' '.join(cmd)}):\n{tail}",
+                      file=sys.stderr)
+                return None
+        binary = os.path.join(build_dir, "almanac")
+        if not os.path.isfile(binary):
+            print("warning: Almanac build produced no binary", file=sys.stderr)
+            return None
+        dst_dir = os.path.join(HOME, ".local", "bin")
+        os.makedirs(dst_dir, exist_ok=True)
+        dst = os.path.join(dst_dir, "almanac")
+        tmp = dst + ".tmp-dynamic-island"
+        shutil.copy2(binary, tmp)
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, dst)
+        return dst
+    except OSError as e:
+        print(f"warning: could not build Almanac: {e}", file=sys.stderr)
+        return None
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
+def install_almanac():
+    """Build and install the bundled Almanac calendar desktop app."""
+    src = os.path.join(REPO, "apps", "almanac")
+    if not os.path.isdir(src):
+        return "missing"
+    changed = False
+    failed = False
+    binary = os.path.join(HOME, ".local", "bin", "almanac")
+    rebuild = True
+    if os.path.isfile(binary):
+        try:
+            rebuild = almanac_source_mtime(src) > os.path.getmtime(binary)
+        except OSError:
+            rebuild = True
+    if rebuild:
+        built = build_almanac(src)
+        if built:
+            binary = built
+            changed = True
+        else:
+            failed = True
+    if not os.path.isfile(binary):
+        return "failed"
+
+    icon_src = os.path.join(src, "almanac.svg")
+    icon_dst = os.path.join(HOME, ".local", "share", "icons", "hicolor",
+                            "scalable", "apps", "almanac.svg")
+    if os.path.isfile(icon_src):
+        same = False
+        if os.path.isfile(icon_dst):
+            try:
+                with open(icon_src, "rb") as a, open(icon_dst, "rb") as b:
+                    same = a.read() == b.read()
+            except OSError:
+                same = False
+        if not same:
+            os.makedirs(os.path.dirname(icon_dst), exist_ok=True)
+            shutil.copy2(icon_src, icon_dst)
+            changed = True
+
+    desktop_src = os.path.join(src, "almanac.desktop.in")
+    desktop_dst = os.path.join(HOME, ".local", "share", "applications", "almanac.desktop")
+    if os.path.isfile(desktop_src):
+        with open(desktop_src, encoding="utf-8") as f:
+            desktop_text = f.read().replace("__EXEC__", binary)
+        before = None
+        if os.path.isfile(desktop_dst):
+            try:
+                with open(desktop_dst, encoding="utf-8") as f:
+                    before = f.read()
+            except OSError:
+                before = None
+        if before != desktop_text:
+            if before is not None:
+                backup(desktop_dst)
+            os.makedirs(os.path.dirname(desktop_dst), exist_ok=True)
+            with open(desktop_dst, "w", encoding="utf-8") as f:
+                f.write(desktop_text)
+            changed = True
+
+    if failed:
+        return "failed"
+    return "updated" if changed else "unchanged"
+
+
 def install_uninstaller():
     src = os.path.join(REPO, "scripts", "uninstall.py")
     dst = os.path.join(PLUGINS_DST, "nik.dynamic-island", "uninstall.py")
@@ -704,6 +877,16 @@ def main():
         print("cava could not be installed; run: omarchy pkg add cava")
     if install_equaliser():
         print("Installed Equaliser tiled app panel")
+    calendar_changes = install_calendar_assets()
+    if calendar_changes:
+        print("Configured calendar support: " + ", ".join(calendar_changes))
+    almanac_state = install_almanac()
+    if almanac_state == "updated":
+        print("Installed Almanac calendar app (~/.local/bin/almanac)")
+    elif almanac_state == "unchanged":
+        print("Almanac calendar app is up to date")
+    elif almanac_state == "failed":
+        print("Almanac calendar app could not be built; the calendar plugin still works")
     install_uninstaller()
     pam_state = ensure_lock_pam()
     if pam_state == "configured":
