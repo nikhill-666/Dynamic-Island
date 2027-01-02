@@ -113,11 +113,11 @@ The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynam
 
 ### Colour palette chooser
 
-Click the palette icon in the expanded pill (between the OpenCode button and Settings) to open an inline colour-scheme picker for the current wallpaper. It shows a 5 x 2 grid of live swatch cards:
+Click the palette icon in the expanded pill (between the OpenCode button and Settings) to open an inline colour-scheme picker for the current wallpaper. It shows a 6 x 2 grid of live swatch cards:
 
 - **EXTRACTED** — the normal Aether palette for the wallpaper
 - **COMPLEMENTARY**, **SPLIT**, **DUOTONE**, **VIBRANT**, **BRIGHT**, **PASTEL**, **SUBTLE** — Aether extraction modes
-- **ROBIN** and **EXHAUST** — fixed palettes shipped as `plugins/nik.dynamic-island/palettes/*.toml`
+- **ROBIN**, **EXHAUST**, **BUFFALO** and **HUNTER** — fixed palettes shipped as `plugins/nik.dynamic-island/palettes/*.toml`
 
 Each card previews real swatches from `aether --extract-palette --extract-mode <mode>`. Choosing one applies it immediately with `aether --generate` (or `aether --import-colors-toml` for the fixed palettes), recolouring every themed element. Results are cached per wallpaper in `~/.cache/nik.dynamic-island/palettes.json`; the active choice is tracked in `~/.local/state/omarchy/nik.dynamic-island/palette-mode.json`. Also available from a terminal:
 

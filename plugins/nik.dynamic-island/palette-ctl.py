@@ -34,7 +34,7 @@ MODES = [
 
 # Fixed palettes shipped in palettes/*.toml; each is a colors.toml palette
 # imported by Aether alongside the extracted wallpaper modes.
-PRESET_ORDER = ["robin", "exhaust"]
+PRESET_ORDER = ["robin", "exhaust", "buffalo", "hunter"]
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PRESETS_DIR = SCRIPT_DIR / "palettes"

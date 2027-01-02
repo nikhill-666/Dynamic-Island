@@ -1,0 +1,36 @@
+# Buffalo — based on the "Red Chicory / Mustard Oil / Breezy Beige /
+# Buffalo Sauce" warm diner palette screenshot. Aether imports this as an
+# Omarchy colors.toml palette.
+
+mode = "dark"
+
+accent = "#e6581e"
+selection = "#3a2224"
+selection_foreground = "#f5ead0"
+muted = "#9c8a7a"
+
+background = "#1b0f11"
+dark_background = "#120a0c"
+darker_background = "#0a0506"
+lighter_background = "#2b191a"
+
+foreground = "#eee7d1"
+dark_foreground = "#c4bba4"
+light_foreground = "#f5efdf"
+bright_foreground = "#fffaf0"
+
+red = "#9f3a49"
+bright_red = "#c95563"
+yellow = "#ceba6b"
+bright_yellow = "#e8d58f"
+green = "#8a9a58"
+bright_green = "#aebe72"
+orange = "#e6581e"
+brown = "#6b402b"
+
+blue = "#3e5f68"
+bright_blue = "#5d858f"
+magenta = "#b34a5f"
+bright_magenta = "#d87386"
+cyan = "#5f8d88"
+bright_cyan = "#8bb5ae"

@@ -36,6 +36,8 @@ Item {
     { mode: "normal", name: "EXTRACTED", caption: "Wallpaper" },
     { mode: "robin", name: "ROBIN", caption: "Lime + coral" },
     { mode: "exhaust", name: "EXHAUST", caption: "Earth tones" },
+    { mode: "buffalo", name: "BUFFALO", caption: "Red + mustard" },
+    { mode: "hunter", name: "HUNTER", caption: "Forest + saffron" },
     { mode: "complementary", name: "COMPLEMENTARY", caption: "Opposite hues" },
     { mode: "split-complementary", name: "SPLIT", caption: "Softer hues" },
     { mode: "duotone", name: "DUOTONE", caption: "Two hues" },
@@ -281,11 +283,11 @@ Item {
       }
     }
 
-    // Palette cards: 5 x 2 grid (extract modes + the fixed screenshot palettes).
+    // Palette cards: 6 x 2 grid (extract modes + the fixed screenshot palettes).
     Grid {
       id: paletteGrid
       width: parent.width
-      columns: 5
+      columns: 6
       spacing: 8
 
       Repeater {

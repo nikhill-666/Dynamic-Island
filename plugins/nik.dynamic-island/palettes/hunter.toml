@@ -1,0 +1,36 @@
+# Hunter — based on the "Saffron / Ultra Violet / Dark Purple / Hunter Green /
+# Dark Green" palette screenshot. Aether imports this as an Omarchy colors.toml
+# palette.
+
+mode = "dark"
+
+accent = "#f8c662"
+selection = "#2c263f"
+selection_foreground = "#f8e7b8"
+muted = "#8f978a"
+
+background = "#141d18"
+dark_background = "#0d1410"
+darker_background = "#070b08"
+lighter_background = "#203027"
+
+foreground = "#e9e3cf"
+dark_foreground = "#b8b4a0"
+light_foreground = "#f4efdd"
+bright_foreground = "#fffaf0"
+
+red = "#a34a52"
+bright_red = "#c66a70"
+yellow = "#f8c662"
+bright_yellow = "#ffdc8a"
+green = "#41644a"
+bright_green = "#5f8c6c"
+orange = "#d99a4e"
+brown = "#4e4032"
+
+blue = "#595082"
+bright_blue = "#8076b3"
+magenta = "#7d4c75"
+bright_magenta = "#b07ca8"
+cyan = "#4f7d72"
+bright_cyan = "#6ea396"
