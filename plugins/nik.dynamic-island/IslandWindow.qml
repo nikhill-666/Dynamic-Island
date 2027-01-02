@@ -919,8 +919,10 @@ PanelWindow {
         : (win.showSidebarToggles ? teletextTitle.implicitWidth + 14 : 0))
       + dateLabel.implicitWidth + 14
   )
+  // Notifications, reminders, timer, OpenCode and palette buttons each add a
+  // 30px button plus a 6px gap before the settings cog.
   readonly property real secondRowWidth: Math.round(
-    14 + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + cogWidth + 14
+    14 + chipsRow.implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + cogWidth + 14
   )
   readonly property real chipsWidth: Math.round(Math.max(firstRowWidth, secondRowWidth))
   readonly property real panelWidth: Math.round((panelLoader.item ? panelLoader.item.implicitWidth : 340) + 32)
@@ -2481,7 +2483,7 @@ PanelWindow {
     // Live chips: second row of the expanded header.
     Row {
       id: chipsRow
-      x: Math.max(0, Math.round((parent.width - (implicitWidth + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + win.cogWidth)) / 2))
+      x: Math.max(0, Math.round((parent.width - (implicitWidth + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + 30 + 6 + win.cogWidth)) / 2))
       y: win.expandedRow2Y + Math.round((win.expandedRowHeight - height) / 2)
       spacing: 4
       opacity: (win.mode === "chips" || win.mode === "panel") ? 1 : 0
