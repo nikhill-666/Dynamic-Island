@@ -432,6 +432,68 @@ PanelWindow {
     }
   }
 
+  // Concave cove fillets where the update notch meets the right bar.
+  Canvas {
+    id: bumpTopFillet
+    x: root.width - root.hitWidth - width
+    y: gitBumpCard.y - root.cornerRadius
+    width: Math.max(0, Math.min(root.cornerRadius + 1,
+      gitBumpCard.width - root.hitWidth))
+    height: root.cornerRadius + 2
+    z: 6
+    visible: root.bumpReveal > 0.001
+    onWidthChanged: requestPaint()
+    onPaint: {
+      var ctx = getContext("2d")
+      var R = root.cornerRadius
+      ctx.clearRect(0, 0, width, height)
+      if (width <= 0) return
+      ctx.save()
+      ctx.translate(width, 0)
+      ctx.scale(-1, 1)
+      ctx.fillStyle = root.bgColor
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, R + 2)
+      ctx.lineTo(R, R + 2)
+      ctx.lineTo(R, R)
+      ctx.arc(R, 0, R, Math.PI / 2, Math.PI, false)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+
+  Canvas {
+    id: bumpBottomFillet
+    x: root.width - root.hitWidth - width
+    y: gitBumpCard.y + gitBumpCard.height - 2
+    width: Math.max(0, Math.min(root.cornerRadius + 1,
+      gitBumpCard.width - root.hitWidth))
+    height: root.cornerRadius + 2
+    z: 6
+    visible: root.bumpReveal > 0.001
+    onWidthChanged: requestPaint()
+    onPaint: {
+      var ctx = getContext("2d")
+      var R = root.cornerRadius
+      ctx.clearRect(0, 0, width, height)
+      if (width <= 0) return
+      ctx.save()
+      ctx.translate(width, 0)
+      ctx.scale(-1, 1)
+      ctx.fillStyle = root.bgColor
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, R + 2)
+      ctx.arc(R, R + 2, R, Math.PI, Math.PI * 1.5, false)
+      ctx.lineTo(R, 0)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+
   // Concave cove fillets where the panel's top/bottom edges meet the right bar.
   Canvas {
     id: topFillet
