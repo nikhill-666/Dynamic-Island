@@ -13,6 +13,9 @@ PanelWindow {
 
   property bool active: true
   property string side: "upper"          // "upper" | "lower"
+  // Standalone update notch: only the Git bump and its hover panel are mapped,
+  // without claiming the right-edge hit strip (used above a populated bar).
+  property bool notchOnly: false
   property string panel: "fastfetch"     // disabled | fastfetch | led | git
   property string gitRepo: ""
   property string fontFamily: Style.font.family
@@ -43,6 +46,9 @@ PanelWindow {
   readonly property real cardTop: root.lower
     ? Math.round(root.height / 2 + root.mediaPanelHeight / 2 + root.stackGap)
     : 16
+  // The update notch always sits high on the right edge, matching the
+  // standalone notch on the personal setup (above the left notification rail).
+  readonly property real bumpY: 16
 
   property bool panelOpen: false
   property bool pinned: false
@@ -54,9 +60,11 @@ PanelWindow {
   implicitWidth: root.hitWidth + root.panelWidth + root.overshootMargin
   color: "transparent"
   visible: root.active && root.panel !== "disabled"
+    && (!root.notchOnly || root.bumpShown || root.panelOpen || root.bumpReveal > 0.001)
   exclusionMode: ExclusionMode.Ignore
   exclusiveZone: 0
-  WlrLayershell.namespace: "nik.bottom-bar.right-" + root.side
+  WlrLayershell.namespace: root.notchOnly
+    ? "nik.bottom-bar.right-update-notch" : "nik.bottom-bar.right-" + root.side
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -64,8 +72,8 @@ PanelWindow {
     Region {
       x: root.width - root.hitWidth
       y: root.hitY
-      width: root.hitWidth
-      height: root.hitHeight
+      width: root.notchOnly ? 0 : root.hitWidth
+      height: root.notchOnly ? 0 : root.hitHeight
     }
     Region {
       x: root.panelOpen ? card.x - 2 : 0
@@ -310,7 +318,7 @@ PanelWindow {
   Rectangle {
     id: gitBumpCard
     x: root.width - width
-    y: root.cardTop
+    y: root.bumpY
     width: root.hitWidth + root.indicatorWidth * Math.max(0, root.bumpReveal)
     height: root.indicatorHeight
     radius: root.cornerRadius
