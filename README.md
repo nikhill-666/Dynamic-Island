@@ -107,7 +107,7 @@ The deploy script:
 | `led` | Segmented LED upload/download meters from `/proc/net/dev` with peak hold and auto-ranging |
 | `git` | Dynamic-Island repo status (branch, clean/dirty, ahead/behind, changed files) with **PULL + DEPLOY** (`git fetch` + `git merge --ff-only`, then `scripts/deploy.sh --local`) |
 
-Defaults are upper `fastfetch` and lower `led`. Hover the right edge to reveal a panel; click the pin to keep it open. While the repo is behind upstream, a pulsing update bump with the commit count peeks from the right bar at the Git panel position — hover or click it to expand the panel.
+Defaults are upper `fastfetch` and lower `led`. Hover the right edge to reveal a panel; click the pin to keep it open. While the repo is behind upstream, a pulsing update notch with the commit count inside the circular arrow peeks high on the right edge (above the left-hand notification rail) — hover or click it to expand the Git panel.
 
 The Git panel auto-detects `~/Dynamic-Island`, `~/Work/dynamic-island`, `~/dynamic-island` and other common locations; set `gitRepo` in `dynamic-island.json` to override.
 
