@@ -345,84 +345,80 @@ PanelWindow {
       scale: 0.88 + 0.12 * Math.min(1.08, Math.max(0, root.bumpReveal))
       transformOrigin: Item.Center
 
-      Column {
+      Item {
+        id: updateHalo
         anchors.centerIn: parent
-        spacing: -1
-
-        Item {
-          width: 26
-          height: 24
-          anchors.horizontalCenter: parent.horizontalCenter
-
-          Item {
-            id: updateHalo
-            anchors.centerIn: parent
-            width: 40
-            height: 40
-            visible: root.bumpShown && root.active
-            layer.enabled: visible
-            layer.smooth: true
-            layer.effect: MultiEffect {
-              blurEnabled: true
-              blur: 0.85
-              blurMax: 20
-            }
-            Rectangle {
-              anchors.fill: parent
-              anchors.margins: 10
-              radius: 12
-              color: Util.alpha(root.bumpHighlight, 0.55)
-            }
-            SequentialAnimation on opacity {
-              running: root.bumpShown && root.active
-              loops: Animation.Infinite
-              NumberAnimation {
-                from: 0.75; to: 0.22; duration: 900
-                easing.type: Easing.InOutSine
-              }
-              NumberAnimation {
-                from: 0.22; to: 0.75; duration: 900
-                easing.type: Easing.InOutSine
-              }
-            }
+        width: 40
+        height: 40
+        visible: root.bumpShown && root.active
+        layer.enabled: visible
+        layer.smooth: true
+        layer.effect: MultiEffect {
+          blurEnabled: true
+          blur: 0.85
+          blurMax: 20
+        }
+        Rectangle {
+          anchors.fill: parent
+          anchors.margins: 10
+          radius: 12
+          color: Util.alpha(root.bumpHighlight, 0.55)
+        }
+        SequentialAnimation on opacity {
+          running: root.bumpShown && root.active
+          loops: Animation.Infinite
+          NumberAnimation {
+            from: 0.75; to: 0.22; duration: 900
+            easing.type: Easing.InOutSine
           }
-
-          Text {
-            anchors.centerIn: parent
-            textFormat: Text.PlainText
-            text: "󰑓"
-            color: root.bumpHighlight
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.title
-            transform: Translate { id: updateIconBob }
+          NumberAnimation {
+            from: 0.22; to: 0.75; duration: 900
+            easing.type: Easing.InOutSine
           }
+        }
+      }
 
-          SequentialAnimation {
-            running: root.bumpShown && root.active
-            loops: Animation.Infinite
-            NumberAnimation {
-              target: updateIconBob
-              property: "y"
-              from: 0; to: 2; duration: 700
-              easing.type: Easing.InOutSine
-            }
-            NumberAnimation {
-              target: updateIconBob
-              property: "y"
-              from: 2; to: 0; duration: 700
-              easing.type: Easing.InOutSine
-            }
-          }
+      Item {
+        id: updateGlyph
+        anchors.centerIn: parent
+        width: 30
+        height: 30
+        transform: Translate { id: updateIconBob }
+
+        Text {
+          anchors.centerIn: parent
+          textFormat: Text.PlainText
+          text: "󰑓"
+          color: root.bumpHighlight
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.display
         }
 
         Text {
-          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.centerIn: parent
           textFormat: Text.PlainText
           text: root.gitBehind > 0 ? String(root.gitBehind) : ""
-          color: Util.alpha(root.fg, 0.78)
+          color: root.fg
           font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Math.max(8, Style.font.caption - (root.gitBehind > 9 ? 1 : 0))
           font.bold: true
+        }
+      }
+
+      SequentialAnimation {
+        running: root.bumpShown && root.active
+        loops: Animation.Infinite
+        NumberAnimation {
+          target: updateIconBob
+          property: "y"
+          from: 0; to: 2; duration: 700
+          easing.type: Easing.InOutSine
+        }
+        NumberAnimation {
+          target: updateIconBob
+          property: "y"
+          from: 2; to: 0; duration: 700
+          easing.type: Easing.InOutSine
         }
       }
     }
