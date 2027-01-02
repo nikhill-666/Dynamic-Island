@@ -3591,4 +3591,19 @@ Item {
     popoutCardBottom: leftPopout.cardBottom
   }
 
+  // Standalone high-right update notch: available even when both configurable
+  // right panels are populated with other widgets. If a configured right panel
+  // is already Git, that panel's own high notch is used instead.
+  RightPanel {
+    id: rightUpdateNotch
+    active: root.topInset > 0 && root.rightUpperPanel !== "git"
+      && root.rightLowerPanel !== "git"
+    side: "upper"
+    panel: "git"
+    notchOnly: true
+    gitRepo: root.gitRepo
+    fontFamily: root.fontFamily
+    glitchEffects: root.glitchEffects
+  }
+
 }
