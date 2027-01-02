@@ -2726,11 +2726,11 @@ PanelWindow {
 
       Image {
         anchors.centerIn: parent
-        width: 19
-        height: 19
+        width: 16
+        height: 16
         source: Qt.resolvedUrl("palette-icon.svg")
-        sourceSize.width: 38
-        sourceSize.height: 38
+        sourceSize.width: 32
+        sourceSize.height: 32
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
